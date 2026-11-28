@@ -94,7 +94,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/renderer/**/*.ts', 'design-prototype/src/**/*.ts'],
+    files: ['src/renderer/**/*.ts', 'design-prototype/src/**/*.ts', 'design-v2/src/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
     rules: {
       'no-restricted-imports': [

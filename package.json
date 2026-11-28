@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "electron-vite dev",
+    "dev:demo-v2": "vite --config design-v2/vite.config.ts",
     "start": "electron-vite preview",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,6 +21,8 @@
     "test:prototype": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test \"design-prototype/tests/*.test.ts\"",
     "test:security": "vitest run --config vitest.security.config.ts",
     "test:e2e": "playwright test",
+    "test:demo-v2": "playwright test --config playwright.demo-v2.config.ts",
+    "build:demo-v2": "vite build --config design-v2/vite.config.ts",
     "build": "electron-vite build"
   },
   "dependencies": {

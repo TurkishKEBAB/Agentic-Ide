@@ -98,6 +98,8 @@ export function mountEditor(host: HTMLElement, onEdit: (path: string, text: stri
     suggestOnTriggerCharacters: false,
   });
 
+  const decorations = editor.createDecorationsCollection();
+
   editor.onDidChangeModelContent(() => {
     if (!updating && !readOnly && activePath) onEdit(activePath, editor.getValue());
   });
@@ -165,6 +167,15 @@ export function mountEditor(host: HTMLElement, onEdit: (path: string, text: stri
     },
     theme(isLight: boolean) {
       monaco.editor.setTheme(isLight ? 'intention-light' : 'intention-dark');
+    },
+    decorate(ranges: readonly { from: number; to: number; className: string; label: string }[]) {
+      const model = editor.getModel();
+      decorations.set(model ? ranges
+        .filter(range => range.from <= model.getLineCount())
+        .map(({ from, to, className, label }) => ({
+          range: new monaco.Range(from, 1, Math.min(to, model.getLineCount()), 1),
+          options: { isWholeLine: true, className, hoverMessage: { value: label } },
+        })) : []);
     },
   };
 }

@@ -12,6 +12,8 @@ The **İlk Göreve başla** tutorial shows the planned plan → diff → approva
 
 ## Running the App
 
+The [v2 browser demo](design-v2/README.md) is available with `npm run dev:demo-v2`.
+
 Requirements: Windows 10/11 (the demo OS) and Node.js 24 ([.nvmrc](.nvmrc)).
 
 ```powershell

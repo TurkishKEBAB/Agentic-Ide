@@ -85,6 +85,14 @@ jobs:
             }
           }
 
+      - name: Install Chromium for the browser demo
+        if: steps.app.outputs.exists == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser demo V2 acceptance
+        if: steps.app.outputs.exists == 'true'
+        run: npm run test:demo-v2
+
   windows-safety-and-smoke:
     name: Windows safety tests and Electron smoke
     # The demo OS is Windows: junctions, 8.3 names and NTFS semantics are only exercised here.
