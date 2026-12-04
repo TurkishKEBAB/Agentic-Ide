@@ -32,7 +32,7 @@
     "@fontsource/barlow-condensed": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "diff": "8.0.4",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "monaco-editor": "0.57.0"
   },
   "devDependencies": {
@@ -56,6 +56,6 @@
     "monaco-editor": {
       "dompurify": "$dompurify"
     },
-    "minimatch": "11.0.1"
+    "minimatch": "11.0.10"
   }
 }
