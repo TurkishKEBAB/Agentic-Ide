@@ -974,9 +974,9 @@ export class App {
     const ui = this.ui;
     const full = ui.full;
     if (!full) return;
-    const gi = ui.groups.findIndex((group) => group.tabs.includes(key));
     const go = () => {
-      this.dropTab(gi, key);
+      const gi = ui.groups.findIndex((group) => group.tabs.includes(key));
+      if (gi >= 0) this.dropTab(gi, key);
       ui.full = null;
       this.openFile(full.path, full.hl, true, Math.min(full.gi, ui.groups.length - 1));
     };
@@ -1625,15 +1625,19 @@ export class App {
     return true;
   }
 
-  /** Kaydetme yerelde eşzamansızdır; kapatma ancak kayıt başarılıysa yapılır. */
+  /**
+   * Kaydetme yerelde eşzamansızdır. Kapatma yalnızca kayıt başarılıysa, aynı çalışma alanında
+   * kalındıysa ve kayıt sürerken yeni bir taslak yazılmadıysa yapılır; aksi hâlde yeni taslak kaybolurdu.
+   */
   private saveThen(path: string, done: () => void): void {
     if (!this.local) {
       this.saveFile(path);
       done();
       return;
     }
+    const ui = this.ui;
     void this.saveLocal(path).then((ok) => {
-      if (!ok) return;
+      if (!ok || this.ui !== ui || !this.local || this.desktop?.dirty(path)) return;
       done();
       this.render();
     });
