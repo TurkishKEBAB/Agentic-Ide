@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite';
 
-import { patchedDomPurifyPlugin } from '../design-prototype/monaco-sanitizer';
+import { patchedDomPurifyPlugin } from './monaco-sanitizer';
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
