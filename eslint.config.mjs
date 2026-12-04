@@ -7,8 +7,6 @@ import { defineConfig } from 'eslint/config';
 
 const NODE_BUILTINS_MESSAGE =
   'The renderer is untrusted: it must not import Node built-ins or Electron. Use the typed preload API.';
-const PROTOTYPE_TYPESCRIPT = ['design-prototype/**/*.ts'];
-const PROTOTYPE_TOOLS = ['design-prototype/tests/**/*.ts', 'design-prototype/vite.config.ts'];
 
 export default defineConfig(
   {
@@ -31,13 +29,7 @@ export default defineConfig(
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs,cjs,ts,mts,cts}'],
-    ignores: PROTOTYPE_TYPESCRIPT,
     extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
-  },
-  {
-    // The separately runnable design prototype predates the desktop style rules.
-    files: PROTOTYPE_TYPESCRIPT,
-    extends: tseslint.configs.recommendedTypeChecked,
   },
   {
     languageOptions: {
@@ -94,7 +86,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/renderer/**/*.ts', 'design-prototype/src/**/*.ts', 'design-v2/src/**/*.ts'],
+    files: ['src/renderer/**/*.ts', 'design-v2/src/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
     rules: {
       'no-restricted-imports': [
@@ -113,26 +105,11 @@ export default defineConfig(
     },
   },
   {
-    files: [
-      'tests/**/*.ts',
-      'design-prototype/tests/**/*.ts',
-      '**/*.config.ts',
-      'vitest.shared.ts',
-    ],
+    files: ['tests/**/*.ts', '**/*.config.ts', 'vitest.shared.ts'],
     languageOptions: { globals: { ...globals.node } },
     rules: {
       '@typescript-eslint/explicit-module-boundary-types': 'off',
     },
-  },
-  {
-    files: PROTOTYPE_TYPESCRIPT,
-    rules: { '@typescript-eslint/explicit-module-boundary-types': 'off' },
-  },
-  {
-    // The standalone package runs these tests with Node's test runner and builds its own Vite config.
-    files: PROTOTYPE_TOOLS,
-    extends: [tseslint.configs.disableTypeChecked],
-    rules: { '@typescript-eslint/restrict-template-expressions': 'off' },
   },
   {
     files: ['**/*.mjs'],

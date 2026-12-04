@@ -6,10 +6,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client"]
   },
-  "include": [
-    "src/renderer/src/**/*.ts",
-    "src/shared/**/*.ts",
-    "design-prototype/src/**/*.ts",
-    "design-v2/src/**/*.ts"
-  ]
+  "include": ["src/renderer/src/**/*.ts", "src/shared/**/*.ts", "design-v2/src/**/*.ts"]
 }
