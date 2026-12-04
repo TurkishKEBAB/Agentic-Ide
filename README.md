@@ -8,11 +8,11 @@ Agentic IDE is a graduation thesis prototype for a safety-oriented AI coding edi
 
 S1 ([#33](https://github.com/TurkishKEBAB/Agentic-Ide/issues/33), [#49](https://github.com/TurkishKEBAB/Agentic-Ide/issues/49); [acceptance evidence](docs/evidence/S1-issue-33-49-acceptance.md)) delivered the hardened Electron + Monaco + TypeScript shell behind the main-process workspace boundary. The desktop editor now also opens and manually saves existing UTF-8 files through that boundary ([#44](https://github.com/TurkishKEBAB/Agentic-Ide/issues/44)): saves are atomic, detect external changes and obey the protected-file rules.
 
-The **İlk Göreve başla** tutorial shows the planned plan → diff → approval → rollback flow with a **simulated** agent on a synthetic in-memory project (`auth-lab`). There is no real agent or model provider yet, and nothing in the tutorial touches files on disk. The UI lives in [design-prototype/](design-prototype/README.md), which also runs as a browser preview. The research notes, architecture decisions, safety design and evaluation planning below remain the source of scope.
+The **İlk Göreve başla** tutorial shows the planned plan → diff → approval → rollback flow with a **simulated** agent on a synthetic in-memory project (`auth-lab`). There is no real agent or model provider yet, and nothing in the tutorial touches files on disk. The UI is the v3 workspace in [design-v2/](design-v2/README.md), which also runs as a browser preview. The research notes, architecture decisions, safety design and evaluation planning below remain the source of scope.
 
 ## Running the App
 
-The [v2 browser demo](design-v2/README.md) is available with `npm run dev:demo-v2`.
+The [v3 browser demo](design-v2/README.md) is available with `npm run dev:demo-v2`.
 
 Requirements: Windows 10/11 (the demo OS) and Node.js 24 ([.nvmrc](.nvmrc)).
 
@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-app.ps1 -Dev  # Vite de
 
 [scripts/start-app.ps1](scripts/start-app.ps1) checks the Node.js version, runs `npm ci` when dependencies are missing or older than `package-lock.json` (`-Reinstall` forces it), clears `ELECTRON_RUN_AS_NODE` for the run (some IDE terminals set it, which stops Electron from opening a window), then builds and opens the app. Close the window to exit. On Linux or macOS run `npm ci` and `npm start`.
 
-Choose **Klasör aç** to open a local workspace or **İlk Göreve başla** to learn in `auth-lab`. Use `Ctrl+P` to find a file and `Ctrl+S` to save. Local saves use a disk revision to detect conflicts and keep the draft open if the file has changed. The separate [browser preview instructions](design-prototype/README.md) cover the tutorial and its two extra exercises.
+Choose **Klasör aç** to open a local workspace or **İlk Göreve başla** to learn in `auth-lab`. Use `Ctrl+P` to find a file and `Ctrl+S` to save. Local saves use a disk revision to detect conflicts and keep the draft open if the file has changed. The [v3 instructions](design-v2/README.md) cover the tutorial, its two extra exercises and the demo states.
 
 On the desktop, **Model ve gizlilik** opens the local-first setup. Windows allows configuring an Anthropic key with explicit consent and OS-protected storage. **Son projeler** reopens previously selected folders. [Setup acceptance evidence](docs/evidence/S2-issue-52-onboarding.md)
 
