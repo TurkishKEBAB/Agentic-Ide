@@ -82,107 +82,120 @@ test.afterEach(async () => {
   }
 });
 
+const workspaceName = (page: Page) => page.getByTestId('workspace-name');
+const tree = (page: Page) => page.locator('#file-tree');
+const treeFile = (page: Page, relativePath: string) =>
+  tree(page).locator(`button[data-path="${relativePath}"]`);
+const editor = (page: Page) => page.getByRole('region', { name: 'Editör grubu 1' });
+const lines = (page: Page) => editor(page).locator('.monaco-editor .view-lines');
+const tabs = (page: Page) => editor(page).getByRole('tab');
+const activeTab = (page: Page) => editor(page).getByRole('tab', { selected: true });
+const tab = (page: Page, file: string) => editor(page).getByRole('tab', { name: file });
+const statusBar = (page: Page) => page.getByRole('contentinfo', { name: 'Durum çubuğu' });
+const confirmation = (page: Page) => page.getByRole('alertdialog', { name: 'Onay gerekiyor' });
+const backToLocal = (page: Page) =>
+  page.getByRole('button', { name: 'Yerel projeye dön: demo-workspace', exact: true });
+
 async function chooseWorkspace(page: Page): Promise<void> {
   await page.getByTestId('open-folder').click();
-  await expect(page.getByTestId('workspace-name')).toHaveText('demo-workspace');
+  await expect(workspaceName(page)).toHaveText('demo-workspace');
   await expect(page.getByTestId('status')).toHaveText('Yerel çalışma alanı');
 }
 
-function pickerFile(page: Page, relativePath: string) {
-  return page.locator(`dialog[open] button[data-act="pick-file"][data-value="${relativePath}"]`);
-}
-
+/** Ctrl+P bulucusu `@` ile dosya arar; seçilen dosya etkin sekme olur. */
 async function openWithKeyboard(page: Page, relativePath: string): Promise<void> {
   await page.keyboard.press('ControlOrMeta+p');
-  await page.getByLabel('Dosya adı veya yolu', { exact: true }).fill(relativePath);
-  await pickerFile(page, relativePath).click();
-  await expect(page.getByTestId('file-path')).toHaveText(relativePath);
+  await page
+    .getByRole('combobox', { name: 'Dosya, sembol, komut ya da ajan isteği' })
+    .fill(`@${relativePath}`);
+  await page.getByRole('option').filter({ hasText: relativePath }).first().click();
+  await expect(activeTab(page)).toHaveAttribute('title', relativePath);
 }
 
 async function replaceEditorText(page: Page, text: string): Promise<void> {
-  await page.locator('.monaco-editor .view-lines').click({ position: { x: 15, y: 12 } });
+  await lines(page).click({ position: { x: 15, y: 12 } });
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(text);
+}
+
+async function startGuide(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Yardım', exact: true }).click();
+  await page.getByRole('menuitem', { name: /^İlk Göreve başla/ }).click();
+  await expect(workspaceName(page)).toHaveText('auth-lab');
 }
 
 test('the workspace tree opens UTF-8 files in the shared Monaco editor', async () => {
   const { window: page, consoleErrors } = launched;
   await chooseWorkspace(page);
 
-  await page.getByRole('button', { name: 'Klasör ağacı', exact: true }).click();
-  const tree = page.locator('#file-tree');
-  await expect(tree.getByText('src', { exact: true })).toBeVisible();
-  await expect(pickerFile(page, HELLO_PATH)).toBeVisible();
-  await expect(pickerFile(page, 'README.md')).toBeVisible();
+  await expect(tree(page).locator('button[data-act="fold"][data-v="src"]')).toBeVisible();
+  await expect(treeFile(page, HELLO_PATH)).toBeVisible();
+  await expect(treeFile(page, 'README.md')).toBeVisible();
   // VCS/dependency folders and links are not offered.
   await expect(
-    tree.locator('summary').filter({ hasText: /\.git|node_modules|escape-link/ }),
+    tree(page).locator('[data-v^=".git"], [data-v^="node_modules"], [data-v^="escape-link"]'),
   ).toHaveCount(0);
-  await expect(tree.locator('[data-path^=".git"]')).toHaveCount(0);
-  await expect(tree.locator('[data-path^="node_modules"]')).toHaveCount(0);
-  await expect(tree.locator('[data-path^="escape-link"]')).toHaveCount(0);
 
-  await pickerFile(page, HELLO_PATH).click();
-  await expect(page.getByTestId('file-path')).toHaveText(HELLO_PATH);
-  const lines = page.locator('.view-lines');
-  await expect(lines).toContainText('Merhaba çalışma alanı — ğüşiöç');
-  await expect(lines).toContainText("export const greeting = 'selam';");
-  await expect(lines.locator('span[class*="mtk"]:not(.mtk1)').first()).toBeVisible();
+  await treeFile(page, HELLO_PATH).click();
+  await expect(activeTab(page)).toHaveAttribute('title', HELLO_PATH);
+  await expect(lines(page)).toContainText('Merhaba çalışma alanı — ğüşiöç');
+  await expect(lines(page)).toContainText("export const greeting = 'selam';");
+  await expect(lines(page).locator('span[class*="mtk"]:not(.mtk1)').first()).toBeVisible();
   expect(
     consoleErrors.filter((message) => /Content Security Policy|Worker|Refused/i.test(message)),
   ).toEqual([]);
 });
 
-test('#32 status bar follows file selection, edits and closing at the minimum window size', async () => {
+test('#32 status bar follows file selection, edits, saving and closing at the minimum window size', async () => {
   const { app, window: page } = launched;
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0]?.setSize(720, 480);
   });
-  const status = page.getByRole('status', { name: 'Editör durumu' });
-  await expect(status).toBeInViewport({ ratio: 1 });
-  await expect(status).toContainText('Aktif dosya Dosya seçilmedi');
-  await expect(status).toContainText('Ajan Çalışma alanı seçilmedi');
-  await expect(status).toHaveAttribute('aria-atomic', 'true');
-
+  const status = statusBar(page);
   await chooseWorkspace(page);
-  await expect(status).toContainText('Ajan Kullanılamıyor');
+  await expect(status).toBeInViewport({ ratio: 1 });
+  await expect(status).toContainText('Etkin: dosya yok');
+
   await openWithKeyboard(page, HELLO_PATH);
-  await expect(status).toContainText(HELLO_PATH);
+  await expect(status).toContainText('Etkin: hello.ts');
+  await expect(status).toContainText('Kaydedildi');
   await replaceEditorText(page, '// Durum çubuğu testi\n');
-  await expect(status).toContainText(HELLO_PATH);
-  await expect(status).toContainText('Ajan Kullanılamıyor');
+  await expect(status).toContainText('Taslak · kaydedilmedi');
   await page.keyboard.press('ControlOrMeta+s');
   await expect
     .poll(() => fs.readFileSync(path.join(fixture.workspace, HELLO_PATH), 'utf8'))
     .toBe('// Durum çubuğu testi\n');
+  await expect(page.getByTestId('status')).toHaveText('Dosya kaydedildi.');
 
   await openWithKeyboard(page, 'README.md');
-  await expect(status).toContainText('README.md');
-  await page.getByRole('button', { name: 'README.md dosyasını kapat', exact: true }).click();
-  await expect(status).toContainText(HELLO_PATH);
-  await page.getByRole('button', { name: 'hello.ts dosyasını kapat', exact: true }).click();
-  await expect(status).toContainText('Aktif dosya Dosya seçilmedi');
+  await expect(status).toContainText('Etkin: README.md');
+  await page.getByRole('button', { name: 'README.md sekmesini kapat', exact: true }).click();
+  await expect(status).toContainText('Etkin: hello.ts');
+  await page.getByRole('button', { name: 'hello.ts sekmesini kapat', exact: true }).click();
+  await expect(status).toContainText('Etkin: dosya yok');
   await expect(status).toBeInViewport({ ratio: 1 });
 });
 
-test('#32 tutorial status identifies the simulated agent and restores the local file status', async () => {
+test('#32 the guided task runs in the practice project and returning restores the local file', async () => {
   const { window: page } = launched;
   await chooseWorkspace(page);
   await openWithKeyboard(page, HELLO_PATH);
-  const status = page.getByRole('status', { name: 'Editör durumu' });
 
-  await page.getByRole('button', { name: 'Yardım', exact: true }).click();
-  await page.getByRole('button', { name: 'İlk Göreve başla', exact: true }).click();
-  await expect(status).toContainText('Ajan Deneme · Hazır');
-  await expect(status).toContainText('Aktif dosya Dosya seçilmedi');
+  await startGuide(page);
+  await expect(page.getByTestId('status')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'İlk Görev rehberi' })).toBeVisible();
   await openWithKeyboard(page, SESSION_PATH);
-  await expect(status).toContainText(SESSION_PATH);
+  await expect(lines(page)).toContainText('The authenticated state carried across requests.');
 
-  await page.getByRole('button', { name: 'Başlangıç', exact: true }).click();
-  await expect(status).toContainText('Ajan Deneme · Geçmiş görüntüleniyor');
-  await page.getByRole('button', { name: 'Yerel projeye dön', exact: true }).click();
-  await expect(status).toContainText(HELLO_PATH);
-  await expect(status).toContainText('Ajan Kullanılamıyor');
+  await backToLocal(page).click();
+  await expect(workspaceName(page)).toHaveText('demo-workspace');
+  await expect(activeTab(page)).toHaveAttribute('title', HELLO_PATH);
+  await expect(lines(page)).toContainText('Merhaba çalışma alanı');
+  await expect(page.getByTestId('status')).toHaveText('Yerel çalışma alanı');
+  // Local folders never run the simulated agent.
+  await expect(page.getByRole('complementary', { name: 'Ajan' })).toContainText(
+    'Ajan bu sürümde deneme projesinde çalışır.',
+  );
 });
 
 test('#44 drafts stay in the workset until explicitly saved with Ctrl+S', async () => {
@@ -191,54 +204,61 @@ test('#44 drafts stay in the workset until explicitly saved with Ctrl+S', async 
   await openWithKeyboard(page, HELLO_PATH);
   const file = path.join(fixture.workspace, HELLO_PATH);
   const draft = "// Elle düzenlendi — Türkçe\nexport const greeting = 'merhaba';\n";
-  const lines = page.locator('.view-lines');
 
   await replaceEditorText(page, draft);
-  await expect(lines).toContainText('Elle düzenlendi — Türkçe');
-  await expect(page.getByText('Kaydedilmedi', { exact: true })).toBeVisible();
+  await expect(lines(page)).toContainText('Elle düzenlendi — Türkçe');
+  await expect(activeTab(page)).toContainText('Taslak');
   expect(fs.readFileSync(file, 'utf8')).toBe(HELLO_TS);
 
   await openWithKeyboard(page, 'README.md');
-  await page.getByRole('button', { name: 'hello.ts', exact: true }).click();
-  await expect(lines).toContainText('Elle düzenlendi — Türkçe');
+  await tab(page, 'hello.ts').click();
+  await expect(lines(page)).toContainText('Elle düzenlendi — Türkçe');
   expect(fs.readFileSync(file, 'utf8')).toBe(HELLO_TS);
 
   await page.keyboard.press('ControlOrMeta+s');
   await expect.poll(() => fs.readFileSync(file, 'utf8')).toBe(draft);
-  await expect(page.getByText('Kaydedilmedi', { exact: true })).toHaveCount(0);
+  await expect(activeTab(page)).not.toContainText('Taslak');
 });
 
-test('#44 an external edit preserves the draft and disk until reload is confirmed', async () => {
+test('#44 an external edit preserves the draft and disk until reload is chosen', async () => {
   const { window: page } = launched;
   await chooseWorkspace(page);
   await openWithKeyboard(page, HELLO_PATH);
   const file = path.join(fixture.workspace, HELLO_PATH);
   const disk = '// Diskteki yeni sürüm\nexport const external = true;\n';
   const draft = '// Kaydedilmemiş yerel taslak\nexport const local = true;\n';
-  const lines = page.locator('.view-lines');
-  const save = page.getByRole('button', { name: 'Kaydet', exact: true });
+  const changed = page.getByRole('dialog', { name: 'Dosya değişti' });
 
   await replaceEditorText(page, draft);
   fs.writeFileSync(file, disk);
-  await save.click();
-  await expect(page.getByRole('heading', { name: 'Dosya değişti', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Taslağa dön', exact: true }).click();
-  await expect(lines).toContainText('Kaydedilmemiş yerel taslak');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(changed).toBeVisible();
+  await changed.getByRole('button', { name: 'Taslağa dön', exact: true }).click();
+  await expect(changed).toHaveCount(0);
+  await expect(lines(page)).toContainText('Kaydedilmemiş yerel taslak');
+  await expect(statusBar(page)).toContainText('Disk sürümü değişti');
   expect(fs.readFileSync(file, 'utf8')).toBe(disk);
 
-  await save.click();
-  await page.getByRole('button', { name: 'Diskteki sürümü yükle', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Dosyayı yeniden yükle', exact: true }),
-  ).toBeVisible();
-  await expect(lines).toContainText('Kaydedilmemiş yerel taslak');
-  await page.getByRole('button', { name: 'Taslağı bırak ve yükle', exact: true }).click();
-  await expect(lines).toContainText('Diskteki yeni sürüm');
-  await expect(page.getByTestId('status')).toContainText('Diskteki sürüm yüklendi.');
+  await page.keyboard.press('ControlOrMeta+s');
+  await changed.getByRole('button', { name: 'Diskteki sürümü yükle', exact: true }).click();
+  await expect(lines(page)).toContainText('Diskteki yeni sürüm');
+  await expect(page.getByTestId('status')).toHaveText('Diskteki sürüm yüklendi.');
+
+  // Reloading over a fresh draft asks first; cancelling keeps the draft.
+  await replaceEditorText(page, draft);
+  const reload = page.getByRole('dialog', { name: 'Dosyayı yeniden yükle' });
+  await page.getByRole('button', { name: 'Dosyayı yeniden yükle', exact: true }).click();
+  await expect(reload).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(reload).toHaveCount(0);
+  await expect(lines(page)).toContainText('Kaydedilmemiş yerel taslak');
+  await page.getByRole('button', { name: 'Dosyayı yeniden yükle', exact: true }).click();
+  await reload.getByRole('button', { name: 'Taslağı bırak ve yükle', exact: true }).click();
+  await expect(lines(page)).toContainText('Diskteki yeni sürüm');
 
   const afterReload = `${disk}// Yeni sürümden düzenlendi\n`;
   await replaceEditorText(page, afterReload);
-  await save.click();
+  await page.keyboard.press('ControlOrMeta+s');
   await expect.poll(() => fs.readFileSync(file, 'utf8')).toBe(afterReload);
 });
 
@@ -374,15 +394,14 @@ test('#44 switching workspaces requires explicit discard of local drafts', async
   await stubFolderPicker(second);
 
   await page.getByRole('button', { name: 'Klasör aç', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Kaydedilmemiş dosyalar', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Taslakları bırak ve klasör seç', exact: true }).click();
-  await expect(page.getByTestId('workspace-name')).toHaveText('second-workspace');
+  const drafts = page.getByRole('dialog', { name: 'Kaydedilmemiş dosyalar' });
+  await expect(drafts).toContainText(HELLO_PATH);
+  await drafts.getByRole('button', { name: 'Taslakları bırak ve klasör seç', exact: true }).click();
+  await expect(workspaceName(page)).toHaveText('second-workspace');
   await expect(page.getByTestId('status')).toHaveText('Yerel çalışma alanı');
-  await page.getByRole('button', { name: 'Klasör ağacı', exact: true }).click();
-  await expect(pickerFile(page, 'only.txt')).toBeVisible();
-  await expect(pickerFile(page, HELLO_PATH)).toHaveCount(0);
+  await expect(treeFile(page, 'only.txt')).toBeVisible();
+  await expect(treeFile(page, HELLO_PATH)).toHaveCount(0);
+  await expect(tabs(page)).toHaveCount(0);
   expect(fs.readFileSync(path.join(fixture.workspace, HELLO_PATH), 'utf8')).toBe(HELLO_TS);
   // The old workspace is no longer reachable through IPC either.
   const stale = await page.evaluate(() => window.agentIde.readFile('src/hello.ts'));
@@ -394,31 +413,27 @@ test('#44 practice and local drafts remain separate even for the same path', asy
   await chooseWorkspace(page);
   await openWithKeyboard(page, SESSION_PATH);
   const localDraft = NATIVE_SESSION + '// Yerel taslak\n';
-  const lines = page.locator('.view-lines');
   await replaceEditorText(page, localDraft);
-  await expect(lines).toContainText('Yerel taslak');
+  await expect(lines(page)).toContainText('Yerel taslak');
 
-  await page.getByRole('button', { name: 'Yardım', exact: true }).click();
-  await page.getByRole('button', { name: 'İlk Göreve başla', exact: true }).click();
-  await page.getByRole('button', { name: 'Dosya aç', exact: true }).click();
-  await pickerFile(page, SESSION_PATH).click();
-  await expect(lines).toContainText('The authenticated state carried across requests.');
-  await expect(lines).not.toContainText('realWorkspace');
-  await page.getByRole('button', { name: 'İleri', exact: true }).click();
-  const draft =
-    '// İlk görev notu\nexport interface AuthSession { userId: string; token: string; }\n';
-  await replaceEditorText(page, draft);
-  await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
-  await expect(page.getByText('Kendi yorumun kaydedildi.', { exact: true })).toBeVisible();
+  await startGuide(page);
+  await openWithKeyboard(page, SESSION_PATH);
+  await expect(lines(page)).toContainText('The authenticated state carried across requests.');
+  await expect(lines(page)).not.toContainText('realWorkspace');
+  await replaceEditorText(
+    page,
+    '// İlk görev notu\nexport interface AuthSession { userId: string; token: string; }\n',
+  );
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(activeTab(page)).not.toContainText('Taslak');
 
   const file = path.join(fixture.workspace, SESSION_PATH);
   expect(fs.readFileSync(file, 'utf8')).toBe(NATIVE_SESSION);
-  await page.getByRole('button', { name: 'Başlangıç', exact: true }).click();
-  await expect(page.getByText('Geçmiş · Salt okunur', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Yerel projeye dön', exact: true }).click();
-  await expect(page.getByTestId('workspace-name')).toHaveText('demo-workspace');
-  await expect(lines).toContainText('Yerel taslak');
-  await expect(lines).not.toContainText('İlk görev notu');
+  await backToLocal(page).click();
+  await expect(workspaceName(page)).toHaveText('demo-workspace');
+  await expect(lines(page)).toContainText('Yerel taslak');
+  await expect(lines(page)).not.toContainText('İlk görev notu');
+  await expect(activeTab(page)).toContainText('Taslak');
   await page.keyboard.press('ControlOrMeta+s');
   await expect.poll(() => fs.readFileSync(file, 'utf8')).toBe(localDraft);
 });
@@ -437,54 +452,44 @@ test('#44 a sixth file asks which open file to close and never drops a draft sil
   for (const open of ['README.md', SESSION_PATH, 'notes/a.md', 'notes/b.md']) {
     await openWithKeyboard(page, open);
   }
-  const workset = page.locator('#workset');
-  await expect(workset.locator('.workset-label')).toHaveText('Çalışma seti 5/5');
+  await expect(tabs(page)).toHaveCount(5);
 
+  const full = page.getByRole('group', { name: 'Çalışma seti dolu' });
   const askToOpen = async (relativePath: string): Promise<void> => {
     await page.keyboard.press('ControlOrMeta+p');
-    await page.getByLabel('Dosya adı veya yolu', { exact: true }).fill(relativePath);
-    await pickerFile(page, relativePath).click();
-    await expect(
-      page.getByRole('heading', { name: 'Çalışma seti dolu', exact: true }),
-    ).toBeVisible();
+    await page
+      .getByRole('combobox', { name: 'Dosya, sembol, komut ya da ajan isteği' })
+      .fill(`@${relativePath}`);
+    await page.getByRole('option').filter({ hasText: relativePath }).first().click();
+    await expect(full).toBeVisible();
   };
-  const closeChoice = (relativePath: string) =>
-    page.locator(`dialog[open] button[data-act="replace-file"][data-value="${relativePath}"]`);
+  const draftChoice = full.getByRole('button', { name: 'hello.ts · Taslak', exact: true });
 
   // The sixth file never evicts a file on its own; the user picks one, and drafts are marked.
   await askToOpen('notes/c.md');
-  await expect(page.locator('dialog[open] button[data-act="replace-file"]')).toHaveCount(5);
-  await expect(closeChoice(HELLO_PATH)).toContainText('Kaydedilmedi');
-  await expect(page.getByTestId('file-path')).toHaveText('notes/b.md');
+  await expect(full.getByRole('button')).toHaveCount(6);
+  await expect(draftChoice).toBeVisible();
+  await expect(activeTab(page)).toHaveAttribute('title', 'notes/b.md');
 
   // Choosing the draft asks again; cancelling keeps the draft, the workset and the disk.
-  await closeChoice(HELLO_PATH).click();
-  await expect(
-    page.getByRole('heading', { name: 'Kaydedilmemiş dosya', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Vazgeç', exact: true }).click();
-  await expect(workset.locator('.workset-label')).toHaveText('Çalışma seti 5/5');
-  await expect(
-    workset.locator(`button[data-act="open-file"][data-value="${HELLO_PATH}"]`),
-  ).toHaveCount(1);
+  await draftChoice.click();
+  await expect(confirmation(page)).toContainText('hello.ts kaydedilmemiş taslak içeriyor.');
+  await confirmation(page).getByRole('button', { name: 'Vazgeç', exact: true }).click();
+  await expect(tabs(page)).toHaveCount(5);
+  await expect(tab(page, 'hello.ts')).toHaveCount(1);
   expect(fs.readFileSync(hello, 'utf8')).toBe(HELLO_TS);
 
   // A clean file closes directly and the requested file opens in its place.
-  await askToOpen('notes/c.md');
-  await closeChoice('README.md').click();
-  await expect(page.getByTestId('file-path')).toHaveText('notes/c.md');
-  await expect(workset.locator('button[data-act="open-file"][data-value="README.md"]')).toHaveCount(
-    0,
-  );
-  await expect(workset.locator('.workset-label')).toHaveText('Çalışma seti 5/5');
+  await full.getByRole('button', { name: 'README.md', exact: true }).click();
+  await expect(activeTab(page)).toHaveAttribute('title', 'notes/c.md');
+  await expect(tab(page, 'README.md')).toHaveCount(0);
+  await expect(tabs(page)).toHaveCount(5);
 
   // "Save and close" writes the draft first and only then frees its slot.
   await askToOpen('notes/d.md');
-  await closeChoice(HELLO_PATH).click();
-  await page.getByRole('button', { name: 'Kaydet ve kapat', exact: true }).click();
-  await expect(page.getByTestId('file-path')).toHaveText('notes/d.md');
+  await draftChoice.click();
+  await confirmation(page).getByRole('button', { name: 'Kaydet ve kapat', exact: true }).click();
+  await expect(activeTab(page)).toHaveAttribute('title', 'notes/d.md');
   expect(fs.readFileSync(hello, 'utf8')).toBe(draft);
-  await expect(
-    workset.locator(`button[data-act="open-file"][data-value="${HELLO_PATH}"]`),
-  ).toHaveCount(0);
+  await expect(tab(page, 'hello.ts')).toHaveCount(0);
 });

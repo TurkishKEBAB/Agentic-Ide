@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
 
-import { patchedDomPurifyPlugin } from './design-prototype/monaco-sanitizer';
+import { patchedDomPurifyPlugin } from './design-v2/monaco-sanitizer';
 import { buildContentSecurityPolicy, CSP_PLACEHOLDER } from './src/shared/csp';
 
 /** Injects the renderer CSP `<meta>`; fails the build if the placeholder disappears. */
@@ -29,13 +29,13 @@ export default defineConfig(({ command }) => {
       build: { sourcemap: dev },
     },
     renderer: {
-      publicDir: fileURLToPath(new URL('./design-prototype/public', import.meta.url)),
-      // The separate browser preview may also have its own node_modules. Always resolve
-      // desktop assets and the sanitizer patch from the root lockfile.
+      // Desktop renderer = v3 (design-v2). Always resolve desktop assets and the sanitizer patch
+      // from the root lockfile.
+      publicDir: fileURLToPath(new URL('./design-v2/public', import.meta.url)),
       resolve: {
         dedupe: [
-          '@fontsource-variable/inter',
-          '@fontsource/jetbrains-mono',
+          '@fontsource/barlow',
+          '@fontsource/barlow-condensed',
           'diff',
           'dompurify',
           'monaco-editor',
