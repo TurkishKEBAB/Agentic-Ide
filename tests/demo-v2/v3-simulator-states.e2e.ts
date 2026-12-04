@@ -52,7 +52,9 @@ test('V3-04 diagnoses a saved type error, links to its source and clears it afte
   await expect(code(page)).toContainText('export const verificationCount: number = 1;');
   await page.keyboard.press('Control+s');
   await expect(status(page).getByRole('button', { name: 'Hata 0 · Uyarı 0' })).toBeVisible();
-  await expect(panel.getByRole('status')).toHaveText('6/7 geçti · 1 kaldı · kod değişti, yeniden çalıştır');
+  await expect(panel.getByRole('status')).toHaveText(
+    '6/7 geçti · 1 kaldı · kod değişti, yeniden çalıştır',
+  );
   await panel.getByRole('button', { name: 'Tümünü çalıştır' }).click();
   await expect(panel.getByRole('status')).toHaveText('7/7 geçti');
   await expect(typeResult.getByRole('button', { name: 'Kaynağa git' })).toHaveCount(0);
@@ -71,7 +73,9 @@ test('V3-04 saved verification ignores draft interface changes even when they af
   await status(page).getByRole('button', { name: 'Hata 1 · Uyarı 0' }).click();
   await expect(bottom(page)).toContainText('login.ts');
   await expect(bottom(page)).toContainText('TS2741');
-  await bottom(page).getByRole('tab', { name: /^Terminal/ }).click();
+  await bottom(page)
+    .getByRole('tab', { name: /^Terminal/ })
+    .click();
   await terminal.getByRole('button', { name: 'Temizle', exact: true }).click();
   await submit(input, 'npx tsc --noEmit');
   await expect(terminal.getByText('Tip hatası yok.', { exact: true })).toBeVisible();
@@ -109,7 +113,9 @@ test('V3-04 terminal replays command history, clears output and keeps pending ve
   await expect(terminal).toContainText('Ajan 1 komut önerdi.');
 });
 
-test('V3-07 handles out-of-scope watches, completion without breakpoints and restart', async ({ page }) => {
+test('V3-07 handles out-of-scope watches, completion without breakpoints and restart', async ({
+  page,
+}) => {
   await page.goto('/?durum=7');
   const debug = page.getByRole('complementary', { name: 'Hata ayıklama' });
   const state = debug.getByRole('status');
@@ -155,7 +161,9 @@ test('V3-07 handles out-of-scope watches, completion without breakpoints and res
   await expect(execution).toHaveCount(1);
 });
 
-test('V3-08 commit requires both a message and staged files, then clears the change lists', async ({ page }) => {
+test('V3-08 commit requires both a message and staged files, then clears the change lists', async ({
+  page,
+}) => {
   await page.goto('/?durum=8');
   const scm = page.getByRole('complementary', { name: 'Kaynak denetimi' });
   const staged = scm.getByRole('region', { name: 'Hazırlanan' });
@@ -183,20 +191,26 @@ test('V3-08 commit requires both a message and staged files, then clears the cha
   await expect(commit).toBeEnabled();
   await expect(stageAll).toBeDisabled();
   await message.press('Control+Enter');
-  await expect(history.getByRole('button').first()).toContainText('Tüm oturum değişiklikleri · 3 dosya');
+  await expect(history.getByRole('button').first()).toContainText(
+    'Tüm oturum değişiklikleri · 3 dosya',
+  );
   await expect(staged).toContainText('Hazırlanan değişiklik yok.');
   await expect(worktree).toContainText('Çalışma ağacı temiz.');
   await expect(message).toHaveValue('');
   await expect(commit).toBeDisabled();
 });
 
-test('V3-08 cancelling discard preserves the diff and confirming it restores only the chosen file', async ({ page }) => {
+test('V3-08 cancelling discard preserves the diff and confirming it restores only the chosen file', async ({
+  page,
+}) => {
   await page.goto('/?durum=8');
   const scm = page.getByRole('complementary', { name: 'Kaynak denetimi' });
   const staged = scm.getByRole('region', { name: 'Hazırlanan' });
   const unstaged = scm.getByRole('region', { name: 'Değişiklikler' });
   const row = unstaged.getByRole('button', { name: /^M middleware\.ts/ });
-  const discard = unstaged.getByRole('button', { name: 'middleware.ts değişikliklerini geri döndür' });
+  const discard = unstaged.getByRole('button', {
+    name: 'middleware.ts değişikliklerini geri döndür',
+  });
   const confirmation = page.getByRole('alertdialog', { name: 'Onay gerekiyor' });
   const diff = page.getByRole('region', { name: 'Diff içeriği · src/http/middleware.ts' });
 

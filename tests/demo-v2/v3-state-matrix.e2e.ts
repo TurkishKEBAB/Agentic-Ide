@@ -209,7 +209,9 @@ test('the startup route matches the help-menu preset and invalid state values fa
   }
 });
 
-test('switching demo presets protects an unsaved draft until reset is confirmed', async ({ page }) => {
+test('switching demo presets protects an unsaved draft until reset is confirmed', async ({
+  page,
+}) => {
   await page.goto('/?durum=2');
   const help = page.getByRole('button', { name: 'Yardım', exact: true });
   const opening = page.getByRole('menuitemcheckbox', { name: /Açılış/ });
