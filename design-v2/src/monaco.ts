@@ -264,6 +264,10 @@ const LOCAL_SPACE = '__yerel/';
 let space = '';
 const liveUri = (path: string) => monaco.Uri.from({ scheme: 'file', path: `/${space}${path}` });
 const snapUri = (path: string) => monaco.Uri.from({ scheme: 'file', path: `/__gecmis/${path}` });
+/** Kayıtlı içeriğin kopyaları: doğrulama komutları taslakları değil kaydedilmiş hâli denetler. */
+const SAVED_SPACE = '__kayitli/';
+const savedUri = (path: string) =>
+  monaco.Uri.from({ scheme: 'file', path: `/${SAVED_SPACE}${path}` });
 const languageOf = (path: string) =>
   /\.[mc]?tsx?$/i.test(path)
     ? 'typescript'
@@ -334,6 +338,8 @@ export interface Editors {
   setSpace(local: boolean): void;
   /** Önceki yerel klasörün modellerini atar (yeni klasör açılırken). */
   dropLocal(): void;
+  /** Kayıtlı içeriği ayrı modellerde tutar; null bu modelleri atar. */
+  syncSaved(files: Readonly<Record<string, string>> | null): void;
   show(
     index: number,
     path: string | null,
@@ -344,6 +350,8 @@ export interface Editors {
   setTheme(isLight: boolean): void;
   setOptions(next: EditorOptions, minimapFor: (index: number) => boolean): void;
   diagnostics(): Diagnostic[];
+  /** Kayıtlı içeriğin tanıları; taslaklardaki değişiklikler bunları etkilemez. */
+  savedDiagnostics(): Diagnostic[];
   cursor(index: number): CursorInfo | null;
   select(index: number, line: number, col: number, endLine: number, endCol: number): void;
   reveal(index: number, line: number, col?: number, length?: number, focus?: boolean): void;
@@ -353,7 +361,39 @@ export interface Editors {
   layout(): void;
 }
 
+const SCRIPT = /\.[mc]?[jt]sx?$/;
+
+/** Bir model ad alanındaki hata ve uyarılar; yol, ad alanı öneki olmadan döner. */
+function collectDiagnostics(prefix: string, keep: (path: string) => boolean): Diagnostic[] {
+  return monaco.editor
+    .getModelMarkers({})
+    .filter(
+      (marker) =>
+        marker.resource.scheme === 'file' &&
+        keep(marker.resource.path) &&
+        (marker.severity === monaco.MarkerSeverity.Error ||
+          marker.severity === monaco.MarkerSeverity.Warning),
+    )
+    .map((marker) => {
+      const code = typeof marker.code === 'object' ? marker.code.value : (marker.code ?? '');
+      return {
+        path: marker.resource.path.slice(1 + prefix.length),
+        line: marker.startLineNumber,
+        col: marker.startColumn,
+        endCol: marker.endColumn,
+        message: turkish[code]?.(marker.message) ?? marker.message,
+        code: code ? `TS${code}` : '',
+        severity:
+          marker.severity === monaco.MarkerSeverity.Error
+            ? ('error' as const)
+            : ('warning' as const),
+      };
+    })
+    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.col - b.col);
+}
+
 export function createEditors(callbacks: Callbacks): Editors {
+  const savedText = new Map<string, string>();
   const groups: (Group | undefined)[] = [];
   let updating = false;
   let options: EditorOptions = {
@@ -721,33 +761,33 @@ export function createEditors(callbacks: Callbacks): Editors {
       for (const live of monaco.editor.getModels())
         live.updateOptions({ tabSize: options.tabSize, insertSpaces: true });
     },
+    syncSaved(files: Readonly<Record<string, string>> | null): void {
+      const next = files ? Object.entries(files).filter(([path]) => SCRIPT.test(path)) : [];
+      const keep = new Set(next.map(([path]) => path));
+      for (const path of [...savedText.keys()]) {
+        if (keep.has(path)) continue;
+        monaco.editor.getModel(savedUri(path))?.dispose();
+        savedText.delete(path);
+      }
+      for (const [path, text] of next) {
+        if (savedText.get(path) === text) continue;
+        const existing = monaco.editor.getModel(savedUri(path));
+        if (existing) existing.setValue(text);
+        else monaco.editor.createModel(text, languageOf(path), savedUri(path));
+        savedText.set(path, text);
+      }
+    },
     diagnostics(): Diagnostic[] {
-      return monaco.editor
-        .getModelMarkers({})
-        .filter(
-          (marker) =>
-            marker.resource.scheme === 'file' &&
-            !marker.resource.path.startsWith('/__gecmis/') &&
-            marker.resource.path.startsWith(`/${LOCAL_SPACE}`) === (space === LOCAL_SPACE) &&
-            (marker.severity === monaco.MarkerSeverity.Error ||
-              marker.severity === monaco.MarkerSeverity.Warning),
-        )
-        .map((marker) => {
-          const code = typeof marker.code === 'object' ? marker.code.value : (marker.code ?? '');
-          return {
-            path: marker.resource.path.slice(1 + space.length),
-            line: marker.startLineNumber,
-            col: marker.startColumn,
-            endCol: marker.endColumn,
-            message: turkish[code]?.(marker.message) ?? marker.message,
-            code: code ? `TS${code}` : '',
-            severity:
-              marker.severity === monaco.MarkerSeverity.Error
-                ? ('error' as const)
-                : ('warning' as const),
-          };
-        })
-        .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.col - b.col);
+      return collectDiagnostics(
+        space,
+        (path) =>
+          !path.startsWith('/__gecmis/') &&
+          !path.startsWith(`/${SAVED_SPACE}`) &&
+          path.startsWith(`/${LOCAL_SPACE}`) === (space === LOCAL_SPACE),
+      );
+    },
+    savedDiagnostics(): Diagnostic[] {
+      return collectDiagnostics(SAVED_SPACE, (path) => path.startsWith(`/${SAVED_SPACE}`));
     },
     cursor(index: number): CursorInfo | null {
       const editor = groups[index]?.editor;

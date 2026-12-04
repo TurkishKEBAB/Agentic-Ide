@@ -475,8 +475,9 @@ export class App {
   diagsFor(path: string): Diag[] {
     return this.diags.filter((diag) => diag.path === path);
   }
+  /** Doğrulama kayıtlı içeriği denetler; taslak varken tanılar kayıtlı kopyalardan gelir. */
   private savedDiags(): Diag[] {
-    return this.diags.filter((diag) => !this.ws.dirty(diag.path));
+    return this.ws.dirtyPaths().length ? this.editors.savedDiagnostics() : this.diags;
   }
   mile(stage: Stage): string {
     return MILE[stage];
@@ -3183,6 +3184,7 @@ export class App {
     const local = this.local;
     editors.setSpace(local);
     editors.syncBuffers(local ? (this.desktop?.native.files ?? {}) : ws.buffers());
+    editors.syncSaved(local ? null : ws.files);
     const snapshot = this.snapFiles();
     const frame = local ? null : ws.dbgFrame();
     for (const gi of [0, 1]) {
