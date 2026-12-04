@@ -16,10 +16,9 @@ test('the desktop entry loads the shared welcome screen from the app:// origin',
   const { window, consoleErrors } = launched;
   await expect(window.getByTestId('open-folder')).toBeVisible();
   await expect(window.getByRole('button', { name: 'İlk Göreve başla', exact: true })).toBeVisible();
-  await expect(window.locator('.brand img')).toHaveJSProperty('complete', true);
-  expect(
-    await window.locator('.brand img').evaluate((img: HTMLImageElement) => img.naturalWidth),
-  ).toBeGreaterThan(0);
+  const mark = window.getByRole('banner').getByRole('img', { name: 'Agentic IDE' });
+  await expect(mark).toHaveJSProperty('complete', true);
+  expect(await mark.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   expect(await window.evaluate(() => location.href)).toBe('app://renderer/index.html');
   expect(
     consoleErrors.filter((text) => /Content Security Policy|Worker|Refused/i.test(text)),

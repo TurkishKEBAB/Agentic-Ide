@@ -1,0 +1,537 @@
+/* Agentic IDE v3 — “Industry” tasarım sistemi ve IDE tokenları (Claude Design “Agentic IDE v3” ile birebir). */
+
+/* ---------------------------------------------------------------- tokenlar: koyu (varsayılan) */
+html:root {
+  --font-heading: 'Barlow Condensed', system-ui, sans-serif;
+  --font-heading-weight: 600;
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --space-1: 3.4px;
+  --space-2: 6.8px;
+  --space-3: 10.2px;
+  --space-4: 13.6px;
+  --space-6: 20.4px;
+  --space-8: 27.2px;
+
+  --color-bg: #0d131a;
+  --color-surface: #141c26;
+  --color-text: #dbe4ee;
+  --color-divider: color-mix(in srgb, #dbe4ee 13%, transparent);
+  --color-neutral-100: #121922;
+  --color-neutral-200: #19222d;
+  --color-neutral-300: #232e3b;
+  --color-neutral-400: #35424f;
+  --color-neutral-500: #556270;
+  --color-neutral-600: #7a8794;
+  --color-neutral-700: #9aa7b4;
+  --color-neutral-800: #bcc7d2;
+  --color-neutral-900: #e3eaf1;
+  --color-accent: oklch(0.78 0.13 232);
+  --color-accent-2: oklch(0.78 0.13 232);
+  --color-accent-100: oklch(0.24 0.04 240);
+  --color-accent-200: oklch(0.31 0.065 240);
+  --color-accent-300: oklch(0.39 0.08 238);
+  --color-accent-400: oklch(0.5 0.1 236);
+  --color-accent-500: oklch(0.66 0.12 234);
+  --color-accent-600: oklch(0.84 0.11 230);
+  --color-accent-700: oklch(0.86 0.1 228);
+  --color-accent-800: oklch(0.9 0.07 226);
+  --color-accent-900: oklch(0.95 0.04 224);
+  --color-accent-2-100: oklch(0.24 0.04 240);
+  --color-accent-2-800: oklch(0.9 0.07 226);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.6);
+  --syn-comment: oklch(0.68 0.025 250);
+  --syn-string: oklch(0.82 0.12 150);
+  --syn-keyword: oklch(0.76 0.14 305);
+  --syn-type: oklch(0.83 0.1 195);
+  --syn-number: oklch(0.82 0.12 75);
+  --syn-fn: oklch(0.84 0.09 255);
+  --diff-add: oklch(0.3 0.07 155);
+  --diff-del: oklch(0.29 0.08 22);
+  --ide-warn: oklch(0.82 0.14 78);
+  --ide-err: oklch(0.74 0.15 25);
+  --ide-ok: oklch(0.8 0.13 155);
+  --ide-guide: #c9baff;
+  --ide-chrome: #0a0f15;
+  --ide-panel: #10171f;
+  --ide-line: rgb(219 228 238 / 0.05);
+  --ide-sel: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --ide-occ: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --ide-caret: oklch(0.9 0.07 226);
+  --ide-desk: #05080c;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- tokenlar: açık */
+html[data-theme='light']:root {
+  --color-bg: #f4f4f5;
+  --color-surface: #e9e9ea;
+  --color-text: #1d1f20;
+  --color-divider: color-mix(in srgb, #1d1f20 16%, transparent);
+  --color-neutral-100: #f5f5f8;
+  --color-neutral-200: #e7e7ea;
+  --color-neutral-300: #d4d4d7;
+  --color-neutral-400: #b7b7ba;
+  --color-neutral-500: #98989b;
+  --color-neutral-600: #66666a;
+  --color-neutral-700: #5d5d60;
+  --color-neutral-800: #424244;
+  --color-neutral-900: #2b2b2d;
+  --color-accent: #416180;
+  --color-accent-2: #416180;
+  --color-accent-100: #eef6ff;
+  --color-accent-200: #d6ebff;
+  --color-accent-300: #b5d9fd;
+  --color-accent-400: #94bce3;
+  --color-accent-500: #749dc4;
+  --color-accent-600: #37546f;
+  --color-accent-700: #416180;
+  --color-accent-800: #2c455d;
+  --color-accent-900: #1d2d3d;
+  --color-accent-2-100: #eef6ff;
+  --color-accent-2-800: #2c455d;
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #2b2b2d 14%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #2b2b2d 16%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #2b2b2d 22%, transparent);
+  --syn-comment: #59526b;
+  --syn-string: #80520f;
+  --syn-keyword: #5a37a3;
+  --syn-type: #235599;
+  --syn-number: #156141;
+  --syn-fn: #1f4a8a;
+  --diff-add: oklch(0.93 0.05 155);
+  --diff-del: oklch(0.93 0.04 22);
+  --ide-warn: oklch(0.48 0.11 70);
+  --ide-err: oklch(0.5 0.17 27);
+  --ide-ok: #156141;
+  --ide-guide: #5b3fb0;
+  --ide-chrome: #e2e2e5;
+  --ide-panel: #ebebed;
+  --ide-line: rgb(29 31 32 / 0.05);
+  --ide-sel: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  --ide-occ: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --ide-caret: #1d2d3d;
+  --ide-desk: #c9c9cd;
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- temel */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: var(--ide-desk);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 400;
+}
+#app {
+  height: 100%;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  margin: 0 0 var(--space-2);
+}
+h1 {
+  font-size: 42px;
+}
+h2 {
+  font-size: 32px;
+}
+h3 {
+  font-size: 25px;
+}
+h4 {
+  font-size: 20px;
+}
+h5 {
+  font-size: 16px;
+}
+h6 {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+p {
+  margin: 0 0 var(--space-3);
+}
+a {
+  color: var(--color-accent-700);
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--color-accent-800);
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-neutral-400) transparent;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- blueprint çerçevesi */
+.blueprint {
+  position: relative;
+  border: 1px solid var(--color-divider);
+  border-radius: 0;
+}
+.blueprint > .corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  pointer-events: none;
+}
+.blueprint > .corner::before,
+.blueprint > .corner::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+}
+.blueprint > .corner::before {
+  left: 5px;
+  top: 0;
+  width: 1px;
+  height: 100%;
+}
+.blueprint > .corner::after {
+  top: 5px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+}
+.blueprint > .corner.tl {
+  top: -6px;
+  left: -6px;
+}
+.blueprint > .corner.tr {
+  top: -6px;
+  right: -6px;
+}
+.blueprint > .corner.bl {
+  bottom: -6px;
+  left: -6px;
+}
+.blueprint > .corner.br {
+  bottom: -6px;
+  right: -6px;
+}
+
+/* ---------------------------------------------------------------- düğmeler */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid var(--color-divider);
+  border-radius: 0;
+  padding: var(--space-2) calc(var(--space-3) * 1.2);
+}
+.btn svg {
+  display: block;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+.btn-primary:not(:disabled):hover {
+  background: var(--color-accent-600);
+}
+.btn-primary:not(:disabled):active {
+  background: var(--color-accent-700);
+}
+.btn-secondary {
+  border-color: var(--color-divider);
+}
+.btn-secondary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+.btn-secondary:not(:disabled):active {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+.btn-ghost {
+  color: var(--color-accent);
+  padding-inline: var(--space-1);
+  border-color: transparent;
+}
+.btn-ghost:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.btn-ghost:not(:disabled):active {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.btn:focus-visible {
+  outline-offset: 2px;
+}
+.btn-primary:focus-visible {
+  outline-color: var(--color-text);
+}
+footer :focus-visible {
+  outline-color: var(--color-bg);
+}
+
+/* ---------------------------------------------------------------- formlar */
+.input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  caret-color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: 0;
+}
+.input:hover {
+  border-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+.input:focus-visible {
+  border-color: var(--color-accent);
+  outline-offset: 0;
+}
+textarea.input {
+  min-height: 90px;
+  resize: vertical;
+}
+.seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--color-divider);
+  border-radius: 0;
+}
+.seg-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg-opt input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.seg-opt + .seg-opt {
+  border-left: 1px solid var(--color-divider);
+}
+.seg-opt:has(input:checked) {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+.seg-opt:not(:has(input:checked)):hover {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+.seg-opt:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.elev-sm {
+  box-shadow: var(--shadow-sm);
+}
+.elev-md {
+  box-shadow: var(--shadow-md);
+}
+.elev-lg {
+  box-shadow: var(--shadow-lg);
+}
+kbd {
+  font-family: var(--font-mono);
+}
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+/* ---------------------------------------------------------------- tasarımdaki hover durumları */
+.hv-n3:hover {
+  background: var(--color-neutral-300) !important;
+}
+.hv-a1:hover {
+  background: var(--color-accent-100) !important;
+}
+.hv-tx:hover {
+  color: var(--color-text) !important;
+}
+.hv-bd:hover {
+  border-color: var(--color-accent) !important;
+}
+.hv-sb:hover {
+  background: color-mix(in srgb, var(--color-bg) 16%, transparent) !important;
+}
+.hv-close:hover,
+.hv-crumb:hover {
+  background: var(--color-neutral-300) !important;
+  color: var(--color-text) !important;
+}
+.hv-card:hover {
+  border-color: var(--color-accent) !important;
+  background: var(--color-accent-100) !important;
+}
+.hv-frame:hover {
+  background: var(--color-accent-100) !important;
+  color: var(--color-text) !important;
+}
+
+/* ---------------------------------------------------------------- Monaco süslemeleri */
+/* Satır içi istek bölgesi etkileşimlidir: Monaco'nun metin katmanı tıklamaları yutmasın diye görünüm bölgeleri üste alınır. */
+.monaco-editor .view-zones {
+  z-index: 1;
+}
+/* Çerçeveler: tasarımdaki gibi kod alanının üstünde mutlak konumlu blueprint kutuları. */
+.monaco-editor .v3-frames {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.monaco-editor .v3-frame-box.blueprint {
+  position: absolute;
+  left: 0;
+  right: 6px;
+  border: 1px solid var(--color-accent);
+  pointer-events: none;
+  z-index: 1;
+}
+.monaco-editor .v3-frame-box.blueprint.proposed {
+  border-style: dashed;
+}
+.monaco-editor .v3-frame-tag {
+  position: absolute;
+  right: 6px;
+  top: 1px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  background: var(--color-bg);
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--color-accent-800);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.monaco-editor .v3-frame-tag .btn {
+  padding: 0 3px;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+/* Minimap: görünür alan kutusu ve ayırıcı çizgi (tasarımdaki çerçeveli kaydırıcı). */
+.monaco-editor .minimap::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-divider);
+}
+.monaco-editor .minimap-slider {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 28%, transparent);
+}
+.monaco-editor .v3-bp::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ide-err);
+}
+.monaco-editor .v3-exec-line {
+  background: color-mix(in srgb, var(--ide-warn) 16%, transparent);
+  box-shadow: inset 2px 0 0 var(--ide-warn);
+}
+.monaco-editor .v3-exec::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-35%, -50%);
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent var(--ide-warn);
+}
+.monaco-editor .v3-git {
+  margin-left: 3px;
+  width: 3px !important;
+}
+.monaco-editor .v3-git.add {
+  background: var(--ide-ok);
+}
+.monaco-editor .v3-git.mod {
+  background: var(--color-accent);
+}
+.monaco-editor .v3-git.del {
+  background: transparent;
+  border-left: 4px solid var(--ide-err);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  height: 0 !important;
+  margin-top: -4px;
+}
+.monaco-editor .v3-source-line {
+  background: var(--color-accent-100);
+  box-shadow: inset 2px 0 0 var(--ide-guide);
+}

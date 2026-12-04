@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "design-v2/src/**/*.ts",
+    "design-v2/vite.config.ts",
+    "playwright.demo-v2.config.ts",
+    "tests/demo-v2/**/*.ts"
+  ]
+}

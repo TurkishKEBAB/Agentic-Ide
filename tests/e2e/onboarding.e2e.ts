@@ -103,16 +103,16 @@ test('#52 starts local, reopens a recent project and preserves unsaved work on c
   await expect(page.getByTestId('workspace-name')).toHaveText(firstName);
   await expect(page.getByTestId('status')).toHaveText('Yerel çalışma alanı');
   await page.keyboard.press('ControlOrMeta+p');
-  await page.getByRole('button', { name: /index\.ts/ }).click();
+  await page.getByRole('option', { name: /index\.ts/ }).click();
   await page.locator('.monaco-editor .view-lines').click({ position: { x: 15, y: 12 } });
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('export const draft = true;');
-  await expect(page.getByText('Kaydedilmedi', { exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /index\.ts/ })).toContainText('Taslak');
 
   await openSetup(page);
   await page.getByRole('dialog').getByRole('button', { name: secondName, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kaydedilmemiş dosyalar' })).toBeVisible();
-  await page.getByRole('button', { name: 'Vazgeç', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Vazgeç', exact: true }).click();
   await expect(page.locator('.view-lines')).toContainText('draft');
   await expect(page.getByTestId('workspace-name')).toHaveText(firstName);
 
@@ -147,11 +147,15 @@ test('#52 stores only an OS-encrypted key after explicit consent and removes it 
   await expect(keyInput).toHaveAttribute('type', 'password');
   await keyInput.fill(syntheticKey);
   await page.getByRole('button', { name: 'Pencereyi kapat', exact: true }).click();
-  await expect(page.locator('#setup-key')).toBeEmpty();
+  // The key never reaches the DOM outside the password field; closing removes it.
+  await expect(page.locator('#setup-key')).toHaveCount(0);
   await openSetup(page);
+  await expect(keyInput).toHaveValue('');
   await keyInput.fill(syntheticKey);
   await page.getByRole('button', { name: 'Bulut profilini etkinleştir', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('açık izin gerekli');
   await expect(page.getByRole('dialog').getByText('Yalnızca yerel', { exact: true })).toBeVisible();
+  expect(await page.content()).not.toContain(syntheticKey);
   await page.getByRole('checkbox', { name: /bağlamının Anthropic’e gönderilmesine izin/ }).check();
   await page.getByRole('button', { name: 'Bulut profilini etkinleştir', exact: true }).click();
   await expect(page.getByText('Manuel hibrit profil etkinleştirildi.')).toBeVisible();
@@ -248,7 +252,9 @@ test('#52 disables the cloud form if encryption fails during setup', async () =>
   await keyInput.fill(syntheticKey);
   await page.getByRole('checkbox', { name: /bağlamının Anthropic’e gönderilmesine izin/ }).check();
   await page.getByRole('button', { name: 'Bulut profilini etkinleştir', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Güvenli depolama kullanılamıyor.');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
+    'Güvenli depolama kullanılamıyor.',
+  );
   await expect(keyInput).toHaveCount(0);
   await expect(page.getByRole('dialog').getByText('Yalnızca yerel', { exact: true })).toBeVisible();
 });

@@ -85,6 +85,49 @@ jobs:
             }
           }
 
+  v3-browser-acceptance:
+    name: V3 browser acceptance
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck:demo-v2
+
+      - name: V3 engine tests
+        run: npm run test:demo-v2:unit
+
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
+      - name: Build and test the V3 demo
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: design-v2/test-results/playwright.json
+        run: npm run test:demo-v2 -- --reporter=list,json
+
+      - name: Upload V3 test evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: v3-browser-acceptance-windows
+          path: |
+            design-v2/test-results/playwright.json
+            design-v2/test-results/artifacts
+          if-no-files-found: warn
+
   windows-safety-and-smoke:
     name: Windows safety tests and Electron smoke
     # The demo OS is Windows: junctions, 8.3 names and NTFS semantics are only exercised here.

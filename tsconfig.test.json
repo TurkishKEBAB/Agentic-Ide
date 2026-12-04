@@ -2,6 +2,7 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "allowJs": true
@@ -13,6 +14,8 @@
     "vitest.security.config.ts",
     "vitest.shared.ts",
     "playwright.config.ts",
+    "playwright.demo-v2.config.ts",
+    "design-v2/vite.config.ts",
     "eslint.config.mjs",
     "src/renderer/src/env.d.ts"
   ]
