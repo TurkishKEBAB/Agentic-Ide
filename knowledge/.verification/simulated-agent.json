@@ -1,0 +1,17 @@
+{
+  "commit": "b4fd395955b53c0bd77151cbe6a580f77bf72037",
+  "hashes": {
+    "design-v2/src/agent-views.ts": "64aa1e85412fd78da4a9eb6c17f150b53ece645c6a4fdae8c63b473470ac00e4",
+    "design-v2/src/engine.ts": "f1b19eacaf9d445bbecec283f74ad1eeb33d50ec93bcc5be92d6787a02db1fa9",
+    "design-v2/src/core/history.ts": "8a6a60f636ba600b00283aa739f6260c05df2e073cc5d249813decc2c8ef41ff",
+    "design-v2/src/core/patch.ts": "e0785df16147dac3083bd56f559983cc3841b081aac4cda52f5545617ea8f3f3",
+    "design-v2/src/core/plan.ts": "a96ff1a530ac873cdbe64fbe8758cd88690ddbb188fc375254423e7be93bf4e7",
+    "design-v2/src/core/project.ts": "fb4b0d88682b7befa94c4dc1c727dc464b3e08d558c96136c0d072d98ad3e22b",
+    "design-v2/src/core/request.ts": "c7fb77d955dff623556f0f926588232f8751741df2afcae64d24814a7fd3410d",
+    "design-v2/src/core/safety.ts": "76d56c15bc593fb2e641c06ebbd44b515bc38a505b222048e117f1d9f26dee3b",
+    "tests/demo-v2/v3-engine.test.ts": "d3ee7aa305557ed0155b8af669a247c61014ea9ca1609f3174ce3a94c080a97e",
+    "tests/demo-v2/v3-decision-states.e2e.ts": "df28e5b4d1925618ff9f85f8ac58a5a517eb9b6c67240d352b7dcb967bef4482",
+    "tests/demo-v2/v3-simulator-states.e2e.ts": "4691714cfba08b27d93393812c0f157f466401ab72d11a8fc8fc87f506c060ff",
+    "tests/demo-v2/v3-task-flow.e2e.ts": "f28ec4ac8bd9998a1142df066fe93af6d4023cee6de182d7175d27c0e4eb012f"
+  }
+}

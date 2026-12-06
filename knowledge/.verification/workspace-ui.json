@@ -1,0 +1,19 @@
+{
+  "commit": "b4fd395955b53c0bd77151cbe6a580f77bf72037",
+  "hashes": {
+    "design-v2/src/main.ts": "8236b5e2636f932287d5aadd7ec2f46e995d6188e7a2c8509e384c1b7fdd4f26",
+    "design-v2/src/monaco.ts": "84912543176f1f987a2cb93f7861d6306f6343321d235ee3b7cf31d0845315d2",
+    "design-v2/src/desktop.ts": "57f5df2cb67830471ab6a89dbfe6eab1930a6c2735c94751d2135605fdb5bd54",
+    "design-v2/src/desktop-views.ts": "709cde46273bcd9a342a8e4b009eb2ed6787dc837e32303552db6e354018e258",
+    "design-v2/src/core/native-files.ts": "34fd5747900f7fc2740e55dea60ac6d156fbec82415d2352a34712305da565e7",
+    "design-v2/src/decorations.ts": "97f0314cfe684cdf9e8cc711c9523161d2662481ffe0f9b9c6f17eaddd4b6f6d",
+    "design-v2/src/palette.ts": "108322180b944473f7c0d5a153327946cd1381df75cca889187c9b41f30124ff",
+    "design-v2/src/views.ts": "bdef5305644e9290da9e6dd15d8c35a3875d526310ee78cbc0ed59eb962788f0",
+    "design-v2/src/workspace-views.ts": "5d84b3ee68db930d022ee57b90452661135e17fcdba35efada99c896b1942612",
+    "design-v2/v3.css": "78f0cc32346f248c1f037fcad051d8234e3f337c54dc9b89eb47c587b48e23f7",
+    "tests/demo-v2/v3-editor-states.e2e.ts": "32e76176ea93cc664fc3da20c507ca6b7e1da20ea3aca54ed330cbbf5ae1ebb5",
+    "tests/demo-v2/v3-native-files.test.ts": "9e38fa5827d971ceb479eeafa0014fd349dba258b4d2bf763777a39770b41722",
+    "tests/demo-v2/v3-shell.e2e.ts": "5450f190224ea85ac291dda9387a84a011376dd003b9760349438d16d7690bec",
+    "tests/e2e/workspace.e2e.ts": "60b99f479bea93c9af78b3735077c088121e5bde9f1197b71161c33d41d751c7"
+  }
+}

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/memory/cli.mjs validate --staged --allow-stale

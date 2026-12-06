@@ -1,0 +1,7 @@
+{
+  "$schema": "./scripts/memory/config.schema.json",
+  "version": 1,
+  "vault": "knowledge",
+  "sourceRoots": ["src", "design-v2/src", "tests"],
+  "exclude": ["design-v2/public", "docs/benchmark", "video", "working-notes"]
+}

@@ -1,0 +1,7 @@
+{
+  "alwaysUpdateLinks": true,
+  "newFileLocation": "folder",
+  "newFileFolderPath": "tasks",
+  "newLinkFormat": "absolute",
+  "useMarkdownLinks": false
+}

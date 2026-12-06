@@ -24,7 +24,17 @@
     "test:demo-v2:unit": "vitest run tests/demo-v2",
     "test:demo-v2": "playwright test --config playwright.demo-v2.config.ts",
     "build:demo-v2": "vite build --config design-v2/vite.config.ts",
-    "build": "electron-vite build"
+    "build": "electron-vite build",
+    "memory:init": "node scripts/memory/cli.mjs init",
+    "memory:update": "node scripts/memory/cli.mjs update",
+    "memory:validate": "node scripts/memory/cli.mjs validate",
+    "memory:search": "node scripts/memory/cli.mjs search",
+    "memory:stats": "node scripts/memory/cli.mjs stats",
+    "memory:handoff": "node scripts/memory/cli.mjs handoff",
+    "memory:index": "node scripts/memory/cli.mjs index",
+    "memory:symbols": "node scripts/memory/cli.mjs symbols",
+    "memory:deps": "node scripts/memory/cli.mjs deps",
+    "memory:test": "node --test scripts/memory/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
