@@ -87,7 +87,7 @@ $errors = New-Object System.Collections.Generic.List[string]
 $linkPattern = '!?\[[^\]]*\]\((?<target>[^)]+)\)'
 
 foreach ($file in $markdownFiles) {
-  $lines = Get-Content -LiteralPath $file.FullName
+  $lines = @(Get-Content -LiteralPath $file.FullName)
   for ($index = 0; $index -lt $lines.Count; $index++) {
     foreach ($match in [regex]::Matches($lines[$index], $linkPattern)) {
       $target = $match.Groups['target'].Value.Trim()
