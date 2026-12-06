@@ -56,7 +56,16 @@ export function atomicWrite(file, value) {
   }
 }
 
-export function workspace({ staged = false, bootstrap = false } = {}) {
+function findWorktreeRoot(cwd) {
+  for (let dir = realpathSync(cwd); ; dir = path.dirname(dir)) {
+    const marker = lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false });
+    if (marker?.isDirectory() || marker?.isFile()) return dir;
+    if (marker) throw new Error('Expected a regular Git worktree marker.');
+    if (path.dirname(dir) === dir) throw new Error('Run search from inside the project Git worktree.');
+  }
+}
+
+export function workspace({ staged = false, bootstrap = false, searchOnly = false } = {}) {
   let cwd = process.cwd();
   function git(args, allowed = [0], binary = false) {
     const result = spawnSync('git', args, {
@@ -71,10 +80,20 @@ export function workspace({ staged = false, bootstrap = false } = {}) {
     }
     return result.stdout;
   }
-  const root = realpathSync(git(['rev-parse', '--show-toplevel']).trim());
+  // Vault search needs only worktree files. A read-only Windows sandbox may forbid Node from
+  // spawning Git even when the shell can run it directly.
+  const root = searchOnly
+    ? findWorktreeRoot(cwd)
+    : realpathSync(git(['rev-parse', '--show-toplevel']).trim());
   cwd = root;
-  const gitDir = realpathSync(git(['rev-parse', '--absolute-git-dir']).trim());
-  const cache = path.join(gitDir, 'project-memory');
+  let cache;
+  function cachePath() {
+    cache ??= path.join(
+      realpathSync(git(['rev-parse', '--absolute-git-dir']).trim()),
+      'project-memory',
+    );
+    return cache;
+  }
 
   function safePath(relative, { missing = false } = {}) {
     let current = root;
@@ -152,7 +171,7 @@ export function workspace({ staged = false, bootstrap = false } = {}) {
     return readFileSync(file);
   }
 
-  function notes({ archive = false } = {}) {
+  function notes({ archive = false, filter = () => true } = {}) {
     const ignored = new Set([privateDir, ...(archive ? [] : ['memory/archive'])]);
     const isNote = (relative) => {
       const name = relative.slice(config.vault.length + 1).toLowerCase();
@@ -179,10 +198,14 @@ export function workspace({ staged = false, bootstrap = false } = {}) {
     const files = staged
       ? [...tracked().keys()].filter((name) => name.startsWith(`${config.vault}/`) && isNote(name))
       : walk(config.vault);
-    return files.sort().map((name) => ({ path: name, content: read(name).toString('utf8') }));
+    return files
+      .filter(filter)
+      .sort()
+      .map((name) => ({ path: name, content: read(name).toString('utf8') }));
   }
 
   function locked(operation) {
+    const cache = cachePath();
     if (!existsSync(cache)) mkdirSync(cache, { recursive: true });
     if (lstatSync(cache).isSymbolicLink() || !lstatSync(cache).isDirectory()) {
       throw new Error('Expected a regular project-memory cache directory.');
@@ -210,7 +233,9 @@ export function workspace({ staged = false, bootstrap = false } = {}) {
   return {
     root,
     vault,
-    cache,
+    get cache() {
+      return cachePath();
+    },
     config,
     git,
     safePath,

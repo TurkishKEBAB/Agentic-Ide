@@ -12,7 +12,7 @@ const bool = { type: 'boolean' };
 const limits = { budget: string, limit: string };
 const commands = {
   init: { 'install-hooks': bool },
-  update: { record: string, 'allow-stale': bool },
+  update: { record: string, staged: bool, 'affected-only': bool, 'allow-stale': bool },
   validate: { staged: bool, 'allow-stale': bool },
   search: { ...limits, scope: string },
   index: {},
@@ -36,7 +36,8 @@ const commands = {
 };
 const help = `Usage: node scripts/memory/cli.mjs <command> [options]
   init [--install-hooks]
-  update [--record knowledge/modules/<note>.md] [--allow-stale]
+  update [--staged] [--affected-only | --allow-stale]
+  update --record knowledge/modules/<note>.md
   validate [--staged] [--allow-stale]
   search <query> [--scope modules] [--budget 600] [--limit 5]
   index
@@ -106,13 +107,21 @@ function run() {
   if (['search', 'symbols', 'deps'].includes(command) && (!query || query.length > 256)) {
     throw new Error('Pass a nonempty query or repository path of up to 256 characters.');
   }
-  const ctx = workspace({ staged: opts.staged, bootstrap: command === 'init' });
+  if (opts.record && (opts.staged || opts['affected-only'] || opts['allow-stale'])) {
+    throw new Error('--record works on the reviewed working-tree note and takes no other options.');
+  }
+  const ctx = workspace({
+    staged: opts.staged,
+    bootstrap: command === 'init',
+    searchOnly: command === 'search',
+  });
   switch (command) {
     case 'init':
       return ctx.locked(() => initialize(ctx, { installHooks: opts['install-hooks'] }));
     case 'update':
       if (opts.record) return ctx.locked(() => ({ recorded: record(ctx, opts.record) }));
-      return { ...audit(ctx, opts), changedModules: impact(ctx) };
+      if (opts['affected-only']) return { changedModules: impact(ctx, opts) };
+      return { ...audit(ctx, opts), changedModules: impact(ctx, opts) };
     case 'validate':
       return audit(ctx, opts);
     case 'search':

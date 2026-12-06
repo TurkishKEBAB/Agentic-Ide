@@ -155,10 +155,9 @@ export function search(ctx, options = {}) {
     throw new Error('Scope must be a repository- or vault-relative path.');
   }
   const candidates = ctx
-    .notes()
-    .filter(
-      (note) => !scope || inPrefix(note.path, scope) || inPrefix(note.path, `${vault}/${scope}`),
-    )
+    .notes({
+      filter: (name) => !scope || inPrefix(name, scope) || inPrefix(name, `${vault}/${scope}`),
+    })
     .map(noteFields);
   const hits = candidates.map((note) => terms.map((term) => termStrength(term, note.coverage)));
   const rarity = terms.map(
@@ -490,9 +489,11 @@ export function mapDependencies(ctx, options = {}) {
     return (saved?.fingerprint === entry.fingerprint ? saved : parseFile(entry)).imports;
   }
   const output = [];
+  const external = [];
   for (const specifier of imports(item)) {
     const resolved = resolveRelative(specifier, target, names);
-    output.push(`imports ${resolved ?? specifier}`);
+    if (resolved) output.push(`imports ${resolved}`);
+    else external.push(`imports ${specifier}`);
   }
   // Incoming edges use fresh cache entries. Cold dependency lookup reads only the requested file.
   for (const entry of files) {
@@ -505,5 +506,5 @@ export function mapDependencies(ctx, options = {}) {
       output.push(`imported by ${entry.file}`);
     }
   }
-  return bounded(output, options);
+  return bounded([...output, ...external], options);
 }

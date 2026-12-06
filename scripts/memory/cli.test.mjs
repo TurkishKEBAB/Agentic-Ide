@@ -92,9 +92,31 @@ test('init preserves existing instructions and stages a portable pre-commit chec
   assert.match(rejected.stdout, /Private handoffs/);
 });
 
-test('freshness tracks source hashes, Git diffs, symbols, links and duplicate prose', (t) => {
-  const { git, write, ok, memory } = fixture(t);
+test('search finds the worktree from a subdirectory without spawning Git', (t) => {
+  const { cwd, git, ok, write } = fixture(t);
   ok('init');
+  write('knowledge/modules/feature.md', '# Feature\nUnique lookup marker.\n');
+  const linked = path.join(cwd, 'linked');
+  git('worktree', 'add', '-qb', 'search-fixture', linked);
+  write('linked/memory.config.json', readFileSync(path.join(cwd, 'memory.config.json')));
+  write('linked/knowledge/modules/feature.md', '# Linked feature\nUnique lookup marker.\n');
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'path'),
+  );
+  const result = spawnSync(process.execPath, [cli, 'search', 'linked feature', '--scope', 'modules'], {
+    cwd: path.join(linked, 'src'),
+    encoding: 'utf8',
+    env,
+    windowsHide: true,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^knowledge\/modules\/feature\.md/);
+});
+
+test('freshness tracks source hashes, Git diffs, symbols, links and duplicate prose', (t) => {
+  const { cwd, run, git, write, ok, memory } = fixture(t);
+  ok('init', '--install-hooks');
+  cpSync(path.dirname(cli), path.join(cwd, 'scripts/memory'), { recursive: true });
   const module = 'knowledge/modules/feature.md';
   const body = headings
     .map((heading) => `## ${heading}\n\nVerified detail for ${heading}.\n`)
@@ -126,7 +148,20 @@ test('freshness tracks source hashes, Git diffs, symbols, links and duplicate pr
   assert.deepEqual(JSON.parse(changed.stdout).changedModules, [
     { path: module, changed: ['src/feature.ts'] },
   ]);
+  assert.deepEqual(JSON.parse(ok('update', '--affected-only')), {
+    changedModules: [{ path: module, changed: ['src/feature.ts'] }],
+  });
+  assert.deepEqual(JSON.parse(ok('update', '--staged', '--affected-only')), {
+    changedModules: [],
+  });
   assert.deepEqual(JSON.parse(ok('validate', '--staged')).problems, []);
+  git('add', 'src/feature.ts');
+  assert.deepEqual(JSON.parse(ok('update', '--staged', '--affected-only')), {
+    changedModules: [{ path: module, changed: ['src/feature.ts'] }],
+  });
+  const preCommit = run('git', ['hook', 'run', 'pre-commit']);
+  assert.equal(preCommit.status, 0, preCommit.stderr);
+  assert.match(preCommit.stdout + preCommit.stderr, /Review module against changed/);
   ok('update', '--record', module);
   assert.deepEqual(JSON.parse(ok('validate')).problems, []);
   write('src/feature.ts', 'export function renamed() { return 2; }\n');

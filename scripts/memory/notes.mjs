@@ -257,14 +257,14 @@ export function record(ctx, relative) {
   return relative;
 }
 
-export function impact(ctx) {
-  const changed = new Set(
-    [
-      ...ctx.git(['diff', '--name-only', '--no-renames', '-z', '--']).split('\0'),
-      ...ctx.git(['diff', '--cached', '--name-only', '--no-renames', '-z', '--']).split('\0'),
-    ].filter(Boolean),
-  );
-  return ctx.notes().flatMap((note) => {
+export function impact(ctx, { staged = false } = {}) {
+  const diffArgs = ['--name-only', '--no-renames', '-z', '--'];
+  const indexed = ctx.git(['diff', '--cached', ...diffArgs]);
+  const working = staged ? '' : ctx.git(['diff', ...diffArgs]);
+  const changed = new Set((indexed + working).split('\0').filter(Boolean));
+  if (!changed.size) return [];
+  const modulesPrefix = `${ctx.config.vault}/modules/`;
+  return ctx.notes({ filter: (name) => name.startsWith(modulesPrefix) }).flatMap((note) => {
     const meta = moduleData(note);
     const affected = [...(meta.sources ?? []), ...(meta.tests ?? [])].filter((name) =>
       changed.has(name),

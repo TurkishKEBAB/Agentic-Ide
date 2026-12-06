@@ -7,15 +7,14 @@ Run from the Git repository root with Node.js 24 and Git. The local baseline use
 ```powershell
 node scripts/memory/benchmark.mjs --mode local --repeat 3
 node scripts/memory/benchmark.mjs --mode advanced
-node scripts/memory/benchmark.mjs --mode instructions
-node scripts/memory/benchmark.mjs --mode handoff
-node scripts/memory/benchmark.mjs --mode hooks
-node scripts/memory/benchmark.mjs --mode live --case disk-revision
-node scripts/memory/benchmark.mjs --mode live --case approval-expiry
+node scripts/memory/benchmark.mjs --mode instructions --agent codex
+node scripts/memory/benchmark.mjs --mode handoff --agent codex
+node scripts/memory/benchmark.mjs --mode hooks --agent codex
+node scripts/memory/benchmark.mjs --mode live --agent codex --model gpt-6.2-sol --case disk-revision
 npm exec -- vitest run tests/security/ipc-broker.test.ts tests/demo-v2/v3-engine.test.ts tests/demo-v2/v3-native-files.test.ts
 ```
 
-Live modes use the authenticated installed clients and model quota. Use `--agent codex` or `--agent claude` to select one client, and `--condition baseline` or `--condition equipped` to run one arm. Run both arms under comparable load when collecting timings. Each run emits JSON Lines with sanitized metrics and removes its temporary checkouts on exit. Agent answers and raw event streams stay in process memory.
+Live modes use the authenticated installed clients and model quota. Codex is the default. Use `--agent claude` or `--agent both` only when that quota is available. `--condition baseline` or `--condition equipped` selects one arm. The Codex arms use the same prompt and explicit model at low reasoning effort. Each run emits sanitized JSON Lines and removes its temporary checkouts on exit. Agent answers and raw event streams stay in process memory.
 
 ## Method
 
@@ -44,7 +43,7 @@ The instruction-loading probe passed with Codex CLI `0.166.0` and Claude Code `2
 
 Both handoff directions passed. Claude used one tool for the synthetic Codex-origin record. Codex used four tools for the synthetic Claude-origin record. The installed Claude `SessionStart` hook emitted the navigation pointer only after the checkout held an active handoff, verified in its native hook response events.
 
-The Codex configured callback and pointer passed a fresh no-tool probe with the same handler replayed inline in an isolated checkout. The default temporary checkout left the file-based hook inactive. Production use follows Codex's project and specific hook trust review through `/hooks`. To replay the audited fixture without persisting trust, run `node scripts/memory/benchmark.mjs --mode hooks --agent codex --condition equipped --trusted-codex-hook-probe`. [Codex hook trust documentation](https://developers.openai.com/de-DE/docs/hooks)
+The earlier Codex probe replayed the same handler inline. The Phase 3 probe uses the project file directly and can exercise it in an audited temporary checkout with `--trusted-codex-hook-probe`. A model answer test checks startup context delivery. When the CLI stream omits hook events, use the native app-server `hook/started` and `hook/completed` notifications as execution evidence. See the [Phase 3 report](../MEMORY_OPTIMIZATION_REPORT.md) for the live diagnostic and pilot results. For daily use, trust the project and review the individual hook through `/hooks`. [Codex hook trust documentation](https://developers.openai.com/codex/hooks)
 
 The focused Vitest run passed 75 tests and skipped one across all three case files.
 

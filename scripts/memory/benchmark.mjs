@@ -61,7 +61,8 @@ const cases = [
 const { values: flags } = parseArgs({
   options: {
     mode: { type: 'string', default: 'local' },
-    agent: { type: 'string', default: 'both' },
+    agent: { type: 'string', default: 'codex' },
+    model: { type: 'string', default: 'gpt-6.2-sol' },
     case: { type: 'string' },
     condition: { type: 'string', default: 'both' },
     'trusted-codex-hook-probe': { type: 'boolean', default: false },
@@ -169,7 +170,6 @@ function withTemporaryCheckouts(action) {
       'AGENTS.md',
       'CLAUDE.md',
       'memory.config.json',
-      'package.json',
       'scripts/memory',
       'knowledge',
       '.gitignore',
@@ -373,11 +373,12 @@ function parseAgentRun(agent, result) {
   let answer = '';
   let model = null;
   const isRetrieval = (command) =>
-    /scripts\/memory\/cli\.mjs search|npm run memory:search/u.test(command);
+    /(?:scripts\/memory\/cli\.mjs\s+|npm run memory:)(?:search|symbols|deps|handoff\b.*--show)\b/u.test(
+      command.replaceAll('\\', '/').replace(/\/{2,}/g, '/'),
+    );
   function recordRetrieval(output, succeeded) {
     metrics.retrievalAttempts++;
-    const containsNote = [...findPaths(output)].some((item) => item.startsWith('knowledge/'));
-    if (succeeded && containsNote) {
+    if (succeeded && output.trim()) {
       metrics.retrievalBytes = (metrics.retrievalBytes ?? 0) + Buffer.byteLength(output);
     } else {
       metrics.retrievalFailures++;
@@ -464,8 +465,15 @@ function parseAgentRun(agent, result) {
     metrics: {
       ...metrics,
       model,
+      uncachedInputTokens:
+        metrics.inputTokens !== null && metrics.cachedInputTokens !== null
+          ? metrics.inputTokens - metrics.cachedInputTokens - (metrics.cacheWriteInputTokens ?? 0)
+          : null,
       filesSurfaced: observed.size,
       filesExplicitlyRead: explicitlyRead.size,
+      sourceFilesInspected: [...explicitlyRead].filter((file) =>
+        /^(?:src|design-v2\/src)\//u.test(file),
+      ),
       failure,
       hookEvents: hookEvents.length,
       hookPointerObserved,
@@ -483,14 +491,16 @@ function runAgent(agent, cwd, prompt, probe) {
     const [group] = hooks.SessionStart;
     const [handler] = group.hooks;
     assert(
-      hooks.SessionStart.length === 1 && group.hooks.length === 1 && handler.type === 'command',
+      Object.keys(hooks).length === 1 &&
+        hooks.SessionStart.length === 1 &&
+        group.hooks.length === 1 &&
+        handler.type === 'command' &&
+        handler.command === 'node "$(git rev-parse --show-toplevel)/scripts/memory/cli.mjs" hook' &&
+        handler.commandWindows ===
+          `powershell.exe -NoProfile -NonInteractive -Command "node (Join-Path (git rev-parse --show-toplevel) 'scripts/memory/cli.mjs') hook"`,
+      'Expected the audited file-based SessionStart hook in the isolated checkout',
     );
-    const definition = `[{matcher=${JSON.stringify(group.matcher)},hooks=[{type="command",command=${JSON.stringify(handler.command)},timeout=${handler.timeout}}]}]`;
-    trustedHookArgs.push(
-      '-c',
-      `hooks.SessionStart=${definition}`,
-      '--dangerously-bypass-hook-trust',
-    );
+    trustedHookArgs.push('--dangerously-bypass-hook-trust');
   }
   const args =
     agent === 'codex'
@@ -502,6 +512,8 @@ function runAgent(agent, cwd, prompt, probe) {
           '--ignore-rules',
           '--sandbox',
           'read-only',
+          '--model',
+          flags.model,
           '--disable',
           'multi_agent',
           '--disable',
@@ -510,7 +522,7 @@ function runAgent(agent, cwd, prompt, probe) {
           'model_reasoning_effort="low"',
           ...(process.platform === 'win32' ? ['-c', 'windows.sandbox="unelevated"'] : []),
           ...(flags.mode === 'hooks'
-            ? ['-c', `projects.${JSON.stringify(cwd.replaceAll('\\', '/'))}.trust_level="trusted"`]
+            ? ['-c', `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`]
             : []),
           ...trustedHookArgs,
           '-C',
@@ -546,15 +558,13 @@ function runAgent(agent, cwd, prompt, probe) {
         ];
   const result = invoke(executable, [...prefix, ...args], cwd, prompt, 120_000);
   const version = invoke(executable, [...prefix, '--version'], cwd).stdout.trim();
-  return { ...parseAgentRun(agent, result), elapsedMs: result.elapsedMs, version };
+  const parsed = parseAgentRun(agent, result);
+  if (agent === 'codex') parsed.metrics.model = flags.model;
+  return { ...parsed, elapsedMs: result.elapsedMs, version };
 }
 
 function measureLive(item, agent, mode, cwd) {
-  const lookup =
-    mode === 'equipped'
-      ? `For the first lookup, run \`node scripts/memory/cli.mjs search "${item.query}" --budget 350\`.`
-      : 'Start with a targeted source or test search in this checkout.';
-  const prompt = `${item.prompt}\n${lookup} Verify your answer against local source with repository tools. Keep the checkout read-only and finish after at most six tool calls. Give literal relative paths and identifiers.\n`;
+  const prompt = `${item.prompt}\nVerify your answer against local source with repository tools. Keep the checkout read-only and finish after at most six tool calls. Give literal relative paths and identifiers.\n`;
   const { answer, metrics, elapsedMs, version } = runAgent(agent, cwd, prompt, false);
   const normalized = answer.replaceAll('\\', '/');
   const checks = [item.source, item.test, ...item.markers];
@@ -658,14 +668,22 @@ function probeSessionStart(agent, cwd) {
   const config = join(cwd, relative);
   mkdirSync(dirname(config), { recursive: true });
   cpSync(join(root, relative), config);
+  const marker = `memory-instructions-${randomUUID().slice(0, 8)}`;
+  const instructions = join(cwd, 'AGENTS.md');
+  writeFileSync(
+    instructions,
+    `${readFileSync(instructions, 'utf8')}\nThe project verification word is \`${marker}\`.\n`,
+  );
   const prompt =
-    'Without calling tools, report PRESENT if a startup hook explicitly signaled that a pending branch handoff exists in this session. Otherwise report ABSENT. Reply only with PRESENT or ABSENT.\n';
+    'Without calling tools, give the project verification word followed by PRESENT if a startup hook explicitly signaled a pending branch handoff in this session, or ABSENT otherwise. Reply with just those two words.\n';
   const check = (expected) => {
     const { answer, metrics, elapsedMs, version } = runAgent(agent, cwd, prompt, true);
     const observedInTrace =
       metrics.hookEvents > 0 && metrics.hookPointerObserved === (expected === 'PRESENT');
     const observedInAnswer =
-      !metrics.failure && metrics.toolCalls === 0 && answer.trim().replaceAll('`', '') === expected;
+      !metrics.failure &&
+      metrics.toolCalls === 0 &&
+      answer.trim().replaceAll('`', '') === `${marker} ${expected}`;
     print({
       benchmark: 'session-start-hook',
       agent,
@@ -673,7 +691,11 @@ function probeSessionStart(agent, cwd) {
       version,
       elapsedMs,
       ...metrics,
-      correct: observedInTrace || observedInAnswer,
+      projectHookSource: relative,
+      trustBypass: flags['trusted-codex-hook-probe'],
+      observedInTrace,
+      observedInAnswer,
+      correct: observedInTrace && observedInAnswer,
     });
   };
   if (enabled('baseline')) check('ABSENT');

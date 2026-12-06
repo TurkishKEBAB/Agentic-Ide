@@ -26,7 +26,7 @@ function fixture(t) {
     git,
     permitted: (file) => !/^src\/(?:out\/|fixture\/|\.env\.)/u.test(file),
     safePath: (file) => path.join(root, file),
-    notes: () => [
+    notes: ({ filter = () => true } = {}) => [
       {
         path: 'knowledge/modules/desktop.md',
         content: '# Desktop\nUse broker IPC for file saves.',
@@ -36,7 +36,7 @@ function fixture(t) {
         content: '# Editor\nUses savestate for workspace drafts.',
       },
       { path: 'knowledge/tasks/PROJECT.md', content: '# Plan\nDesktop windows.' },
-    ],
+    ].filter(({ path }) => filter(path)),
   };
   return { ctx, write };
 }
@@ -94,7 +94,10 @@ test('finds top-level declarations with file lines and ignores comment text and 
 
 test('cold lookups are read-only and warm indexing reuses unchanged files', (t) => {
   const { ctx, write } = fixture(t);
-  write('src/main.ts', "import { setup } from './dep.js';\nexport function run() { setup(); }\n");
+  write(
+    'src/main.ts',
+    "import 'node:fs';\nimport { setup } from './dep.js';\nexport function run() { setup(); }\n",
+  );
   write('src/dep.ts', 'export function setup() {}\n');
   write('src/fixture/excluded.ts', 'export function excludedFixture() {}\n');
   write('src/out/generated.ts', 'export function generated() {}\n');
@@ -102,7 +105,7 @@ test('cold lookups are read-only and warm indexing reuses unchanged files', (t) 
   ctx.git(['add', '.']);
   write('src/local.ts', 'export function untracked() {}\n');
   assert.equal(lookupSymbols(ctx, { query: 'setup' }), 'src/dep.ts:1 setup\n');
-  assert.equal(mapDependencies(ctx, { path: 'src/main.ts' }), 'imports src/dep.ts\n');
+  assert.equal(mapDependencies(ctx, { path: 'src/main.ts', limit: 1 }), 'imports src/dep.ts\n');
   assert.throws(() => readFileSync(path.join(ctx.cache, 'symbols-v1.json')), { code: 'ENOENT' });
   const cold = index(ctx);
   assert.deepEqual(cold, {
@@ -127,7 +130,7 @@ test('cold lookups are read-only and warm indexing reuses unchanged files', (t) 
   assert.equal(updated.reused, 1);
   ctx.git(['rm', '-f', '--', 'src/dep.ts']);
   assert.equal(index(ctx).removed, 1);
-  assert.equal(mapDependencies(ctx, { path: 'src/main.ts' }), 'imports ./dep.js\n');
+  assert.equal(mapDependencies(ctx, { path: 'src/main.ts' }), 'imports node:fs\nimports ./dep.js\n');
   assert.equal(lookupSymbols(ctx, { query: 'untracked' }), '');
 });
 
