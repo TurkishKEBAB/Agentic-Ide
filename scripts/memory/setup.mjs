@@ -1,23 +1,37 @@
 import {
-  chmodSync,
+  closeSync,
+  constants,
   existsSync,
-  lstatSync,
+  fchmodSync,
   mkdirSync,
+  openSync,
   readdirSync,
-  readFileSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { readBounded, readRegularFile, withRegularFile } from './files.mjs';
 import { defaults, privateDir } from './workspace.mjs';
 
 export function initialize(ctx, { installHooks = false } = {}) {
   const created = [];
-  function create(relative, value) {
+  function create(relative, value, mode) {
     const file = ctx.safePath(relative, { missing: true });
-    if (existsSync(file)) return;
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, value, { flag: 'wx' });
+    let fd;
+    try {
+      fd = openSync(file, 'wx', mode);
+    } catch (error) {
+      if (error.code === 'EEXIST') return false;
+      throw error;
+    }
+    try {
+      writeFileSync(fd, value);
+      if (mode !== undefined) fchmodSync(fd, mode);
+    } finally {
+      closeSync(fd);
+    }
     created.push(relative);
+    return true;
   }
   const name = ctx.config.vault;
   create('memory.config.json', JSON.stringify(defaults, null, 2) + '\n');
@@ -46,21 +60,30 @@ export function initialize(ctx, { installHooks = false } = {}) {
   ])
     create(`${name}/${file}.md`, `# ${title}\n\n${prompt}\n`);
   mkdirSync(ctx.safePath(`${name}/modules`, { missing: true }), { recursive: true });
-  const ignoreName = name.replace(/[\[\]]/g, '\\$&');
+  const ignoreName = name.replace(/[\\[\]]/g, '\\$&');
   const rules = [
     `/${ignoreName}/${privateDir}/`,
     `/${ignoreName}/.obsidian/*`,
     `!/${ignoreName}/.obsidian/app.json`,
   ];
   const ignore = ctx.safePath('.gitignore', { missing: true });
-  const prior = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
-  const missing = rules.filter((rule) => !prior.split(/\r?\n/).includes(rule));
-  if (missing.length) {
-    writeFileSync(
-      ignore,
-      `${prior && !prior.endsWith('\n') ? '\n' : ''}\n# Project knowledge state\n${missing.join('\n')}\n`,
-      { flag: 'a' },
-    );
+  const maxIgnoreBytes = 8 * 1024 * 1024;
+  function missingRules(prior) {
+    const existingRules = new Set(prior.split(/\r?\n/));
+    return rules.filter((rule) => !existingRules.has(rule));
+  }
+  const existing = readRegularFile(ignore, maxIgnoreBytes, { missing: true })?.toString('utf8');
+  if (missingRules(existing ?? '').length) {
+    withRegularFile(ignore, constants.O_CREAT | constants.O_RDWR | constants.O_APPEND, (fd, size) => {
+      const prior = readBounded(fd, size, maxIgnoreBytes).toString('utf8');
+      const missing = missingRules(prior);
+      if (missing.length) {
+        writeFileSync(
+          fd,
+          `${prior && !prior.endsWith('\n') ? '\n' : ''}\n# Project knowledge state\n${missing.join('\n')}\n`,
+        );
+      }
+    });
   }
   if (installHooks) {
     const configured = ctx.git(['config', '--get', 'core.hooksPath'], [0, 1]).trim();
@@ -78,22 +101,15 @@ export function initialize(ctx, { installHooks = false } = {}) {
     ) {
       throw new Error('Existing Git hooks preserved. Chain the memory validator from your hook.');
     }
-    const hookFile = ctx.safePath('.githooks/pre-commit', { missing: true });
+    const hookPath = '.githooks/pre-commit';
     const hookBody =
       '#!/bin/sh\nexec node scripts/memory/cli.mjs validate --staged --allow-stale\n';
-    const current = lstatSync(hookFile, { throwIfNoEntry: false });
-    if (current) {
-      if (
-        !current.isFile() ||
-        readFileSync(hookFile, 'utf8').replaceAll('\r\n', '\n') !== hookBody
-      ) {
+    if (!create(hookPath, hookBody, 0o755)) {
+      const current = readRegularFile(ctx.safePath(hookPath), 8192).toString('utf8');
+      if (current.replaceAll('\r\n', '\n') !== hookBody)
         throw new Error(
           'Existing pre-commit hook preserved. Chain the memory validator from your hook.',
         );
-      }
-    } else {
-      create('.githooks/pre-commit', hookBody);
-      chmodSync(hookFile, 0o755);
     }
     ctx.git(['config', '--local', 'core.hooksPath', '.githooks']);
   }

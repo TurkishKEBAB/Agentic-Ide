@@ -138,6 +138,7 @@ test('a zero-install checkout retains basic symbol lookup', async (t) => {
   const { ctx } = fixture(t);
   const outsidePackage = path.join(ctx.root, 'retrieval.mjs');
   copyFileSync(new URL('./retrieval.mjs', import.meta.url), outsidePackage);
+  copyFileSync(new URL('./files.mjs', import.meta.url), path.join(ctx.root, 'files.mjs'));
   const portable = await import(pathToFileURL(outsidePackage).href);
   assert.deepEqual(portable.declaredSymbols('// comment\nexport function sample() {}', 'demo.ts'), [
     { name: 'sample', line: 2 },

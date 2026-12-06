@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { lstatSync, readFileSync, readSync } from 'node:fs';
+import { readSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { readRegularFile } from './files.mjs';
 import { workspace } from './workspace.mjs';
 import { handoff, hook } from './handoff.mjs';
 import { impact, record, validate } from './notes.mjs';
@@ -58,12 +59,7 @@ function number(value, name, minimum, maximum) {
 }
 
 function readInput(file, max) {
-  if (file) {
-    const info = lstatSync(file);
-    if (!info.isFile() || info.size > max)
-      throw new Error('Input must be a regular file within the command size limit.');
-    return readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-  }
+  if (file) return readRegularFile(file, max).toString('utf8').replace(/^\uFEFF/, '');
   const buffer = Buffer.alloc(max + 1);
   let offset = 0;
   while (offset < buffer.length) {

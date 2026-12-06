@@ -6,7 +6,6 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
-  readFileSync,
   realpathSync,
   readdirSync,
   renameSync,
@@ -14,6 +13,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { readRegularFile } from './files.mjs';
+
+const maxWorkspaceFileBytes = 8 * 1024 * 1024;
 
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 export const defaults = {
@@ -111,10 +113,12 @@ export function workspace({ staged = false, bootstrap = false, searchOnly = fals
 
   let config = defaults;
   const configFile = 'memory.config.json';
-  if (staged || existsSync(safePath(configFile, { missing: true }))) {
-    const raw = staged
-      ? git(['show', `:${configFile}`])
-      : readFileSync(safePath(configFile), 'utf8');
+  const raw = staged
+    ? git(['show', `:${configFile}`])
+    : readRegularFile(safePath(configFile, { missing: true }), maxWorkspaceFileBytes, {
+        missing: true,
+      })?.toString('utf8');
+  if (raw !== undefined) {
     config = JSON.parse(raw);
   } else if (!bootstrap) {
     throw new Error('Missing memory.config.json. Run the init command first.');
@@ -163,12 +167,7 @@ export function workspace({ staged = false, bootstrap = false, searchOnly = fals
       if (!regularTracked(relative)) throw new Error(`Not a staged regular file: ${relative}`);
       return git(['show', `:${relative}`], [0], true);
     }
-    const file = safePath(relative);
-    const info = lstatSync(file);
-    if (!info.isFile() || info.size > 8 * 1024 * 1024) {
-      throw new Error(`Expected a regular file under 8 MiB: ${relative}`);
-    }
-    return readFileSync(file);
+    return readRegularFile(safePath(relative), maxWorkspaceFileBytes);
   }
 
   function notes({ archive = false, filter = () => true } = {}) {
@@ -176,12 +175,14 @@ export function workspace({ staged = false, bootstrap = false, searchOnly = fals
     const isNote = (relative) => {
       const name = relative.slice(config.vault.length + 1).toLowerCase();
       return (
+        permitted(relative) &&
         name.endsWith('.md') &&
         !name.split('/').some((part) => part.startsWith('.')) &&
         ![...ignored].some((prefix) => name.startsWith(`${prefix}/`))
       );
     };
     function walk(dir) {
+      if (!permitted(dir)) return [];
       const absolute = safePath(dir, { missing: true });
       if (!existsSync(absolute)) return [];
       return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {

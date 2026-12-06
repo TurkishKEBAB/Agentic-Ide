@@ -1,5 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
+import { readRegularFile } from './files.mjs';
 import { atomicWrite, branch, budgetText, privateDir, repoPath, sha256 } from './workspace.mjs';
 import { hasSecret } from './notes.mjs';
 
@@ -27,14 +28,15 @@ function target(ctx, requested) {
 
 function load(ctx, requested) {
   const entry = target(ctx, requested);
-  if (!existsSync(entry.file)) return { ...entry, digest: 'missing' };
-  const info = lstatSync(entry.file);
-  if (!info.isFile() || info.size > maxSize) throw new Error('Invalid local handoff file.');
-  const content = readFileSync(entry.file, 'utf8');
+  const content = readRegularFile(entry.file, maxSize, { missing: true })?.toString('utf8');
+  return { ...entry, digest: content === undefined ? 'missing' : handoffDigest(content), content };
+}
+
+function handoffDigest(content) {
   if (hasSecret(content))
     throw new Error('Possible credential in local handoff. Remove it before reading.');
   if (!content.startsWith('# Branch handoff\n')) throw new Error('Invalid local handoff format.');
-  return { ...entry, content, digest: sha256(content) };
+  return sha256(content);
 }
 
 function snapshots(ctx) {
@@ -126,12 +128,17 @@ export function handoff(ctx, opts, input) {
     if (opts.branch) throw new Error('--list covers the current worktree.');
     return snapshots(ctx).flatMap((name) => {
       const relative = `${ctx.config.vault}/${privateDir}/${name}`;
-      const file = ctx.safePath(relative);
-      if (lstatSync(file).size > maxSize) return [];
-      const branchName = readFileSync(file, 'utf8').match(/^Branch record: ([^\r\n]+)/m)?.[1];
+      const file = ctx.safePath(relative, { missing: true });
+      let content;
+      try {
+        content = readRegularFile(file, maxSize, { missing: true })?.toString('utf8');
+      } catch (error) {
+        if (error instanceof RangeError) return [];
+        throw error;
+      }
+      const branchName = content?.match(/^Branch record: ([^\r\n]+)/m)?.[1];
       if (!branchName || target(ctx, branchName).relative !== relative) return [];
-      const result = load(ctx, branchName);
-      return [{ branch: branchName, digest: result.digest }];
+      return [{ branch: branchName, digest: handoffDigest(content) }];
     });
   }
   if (opts.branch && !opts.clear) throw new Error('New handoffs apply to the checked-out branch.');

@@ -3,7 +3,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   lstatSync,
   mkdirSync,
-  readFileSync,
   renameSync,
   rmSync,
   statSync,
@@ -11,6 +10,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { readRegularFile } from './files.mjs';
 
 const cacheFile = 'symbols-v1.json';
 const codeExtensions = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
@@ -33,6 +33,7 @@ const stopWords = new Set([
   'with',
 ]);
 const maxSourceBytes = 1024 * 1024;
+const maxIndexBytes = 64 * 1024 * 1024;
 const require = createRequire(import.meta.url);
 let typescript;
 let parser;
@@ -327,11 +328,10 @@ function loadIndex(ctx) {
   if (!directory.isDirectory())
     throw new Error('Expected a regular project-memory cache directory.');
   const location = path.join(ctx.cache, cacheFile);
-  const entry = lstatSync(location, { throwIfNoEntry: false });
-  if (!entry) return {};
-  if (!entry.isFile()) throw new Error('Expected a regular symbol index file.');
   try {
-    const cache = JSON.parse(readFileSync(location, 'utf8'));
+    const data = readRegularFile(location, maxIndexBytes, { missing: true });
+    if (!data) return {};
+    const cache = JSON.parse(data.toString('utf8'));
     return cache?.version === 1 && cache.parser === parserTag() && cache.files ? cache.files : {};
   } catch (error) {
     if (error.code === 'ENOENT' || error instanceof SyntaxError) return {};
@@ -340,7 +340,7 @@ function loadIndex(ctx) {
 }
 
 function parseFile(item) {
-  const bytes = readFileSync(item.absolute);
+  const bytes = readRegularFile(item.absolute, maxSourceBytes);
   return {
     ...parseSource(bytes.toString('utf8'), item.file),
     hash: createHash('sha256').update(bytes).digest('hex'),

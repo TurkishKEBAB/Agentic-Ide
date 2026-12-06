@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readRegularFile } from './files.mjs';
 import { usageCounters } from './setup.mjs';
 
 const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
@@ -111,6 +112,39 @@ test('search finds the worktree from a subdirectory without spawning Git', (t) =
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^knowledge\/modules\/feature\.md/);
+});
+
+test('configured exclusions hide vault notes in working-tree and staged commands', (t) => {
+  const { cwd, git, write, ok } = fixture(t);
+  ok('init');
+  const initialNotes = JSON.parse(ok('stats')).activeNotes;
+  const config = JSON.parse(readFileSync(path.join(cwd, 'memory.config.json'), 'utf8'));
+  config.exclude = ['knowledge/restricted', 'knowledge/individual.md'];
+  write('memory.config.json', JSON.stringify(config));
+  write('knowledge/restricted/nested/unlisted.md', '# Hidden\nPrivacy marker.\n');
+  write('knowledge/individual.md', '# Hidden\nPrivacy marker.\n');
+  write('knowledge/restricted-public.md', '# Public\nPrivacy marker.\n');
+  const result = ok('search', 'privacy marker');
+  assert.match(result, /knowledge\/restricted-public\.md/);
+  assert.doesNotMatch(result, /restricted\/|individual\.md/);
+  git('add', 'memory.config.json', 'knowledge');
+  for (const args of [[], ['--staged']]) {
+    const audit = JSON.parse(ok('validate', ...args));
+    assert.deepEqual(audit.problems, []);
+    assert.equal(audit.notes, initialNotes + 1);
+  }
+});
+
+test('bounded reads use regular files and treat absence separately', (t) => {
+  const { cwd, write } = fixture(t);
+  const file = path.join(cwd, 'fixture.txt');
+  assert.equal(readRegularFile(file, 3, { missing: true }), null);
+  write('fixture.txt', 'abc');
+  assert.equal(readRegularFile(file, 3).toString('utf8'), 'abc');
+  assert.throws(() => readRegularFile(file, 2), /size limit/);
+  assert.throws(() => readRegularFile(path.join(cwd, 'src'), 32), {
+    message: /regular file|EISDIR|EPERM/,
+  });
 });
 
 test('freshness tracks source hashes, Git diffs, symbols, links and duplicate prose', (t) => {
