@@ -1,0 +1,23 @@
+{
+  "commit": "b4fd395955b53c0bd77151cbe6a580f77bf72037",
+  "hashes": {
+    "electron.vite.config.ts": "f05fee62f7a84162a4928a2b7c71f647078e2422f809e05c9b42bc17a3943c58",
+    "src/main/index.ts": "5aec10047475269892e96ac8832c955dc7c56c3ac18f4a9a5af6d13b78583cef",
+    "src/main/app-protocol.ts": "a66fc720859b77f842446b7f59a51d805a5322c9966deaba08250225d66b0f26",
+    "src/main/app-protocol-constants.ts": "edfb01b0474306f30ea98c3238ab690ebc6a8d0a9102a0407293a39a65d83e90",
+    "src/main/security.ts": "747ffdeaa1bc7d9de4b52114beb00cc2e6a614e6fdbbbd20eea640cdd38edf5c",
+    "src/main/renderer-source.ts": "544cde107d91b8dba4babfc7f779a43886123f26a396917b460d4d6290f66435",
+    "src/main/window.ts": "0d4288d6db3cef6ec101563df3480ce036432b272adf85d76ed2d147265335cd",
+    "src/main/window-options.ts": "1e706044e1305ed113fa458c1ef43965863c44777efea5c323fa853317978d0e",
+    "src/main/ipc/register-guarded-ipc.ts": "992699bbf63d0bf61b8b7322cba4f7c9293405a3d23d8a84e3abbb3594c2a000",
+    "src/main/ipc/sender-guard.ts": "f9583ab100881c732520af8c730894b5fc94a04071b9a435dd04272c4e9d36c0",
+    "src/preload/index.ts": "829de9e183b5c735b6b28e8c2bc311df1b858d5552f3359998c6525cd8c34a51",
+    "src/renderer/src/main.ts": "666a73ea0d16dadeb4eb21938a1878f873f846001622c044b513d374be302596",
+    "src/shared/csp.ts": "5e1f44b681ad2ac8a0ee3e52776c2113526e8bdb82001bc34c6e5548f183b65c",
+    "src/shared/ipc-contract.ts": "1d10825a7e9a8db7d10f4ec9f10a433815e61f9b983953d8e09cf6e2d59993f5",
+    "tests/security/app-protocol.test.ts": "6694dacd0e6938998b3f2daf63928c24302492f35a7df473bdecb78e06b7f803",
+    "tests/security/electron-hardening.test.ts": "d3d31668b08ada1498794e86eaa3db5ede6abfe070799e56d050ae390eed9f36",
+    "tests/security/ipc-broker.test.ts": "a44f31758c2399b23b067de95bc24a926d7fc0de4ee8594d807347013a2d38a2",
+    "tests/e2e/shell.e2e.ts": "f9a71840ae0c74d0467036c9d6ac8c5a6dd1550ce3275468cde3a064a6f4e002"
+  }
+}

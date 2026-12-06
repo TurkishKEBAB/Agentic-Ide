@@ -39,3 +39,8 @@ Thumbs.db
 *.tmp
 *.temp
 *.bak
+
+# Project knowledge state
+/knowledge/memory/local/
+/knowledge/.obsidian/*
+!/knowledge/.obsidian/app.json

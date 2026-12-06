@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/memory/cli.mjs\" hook",
+            "commandWindows": "powershell.exe -NoProfile -NonInteractive -Command \"node (Join-Path (git rev-parse --show-toplevel) 'scripts/memory/cli.mjs') hook\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

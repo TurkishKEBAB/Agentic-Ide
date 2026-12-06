@@ -24,3 +24,4 @@
 *.mjs text eol=lf
 *.cjs text eol=lf
 *.css text eol=lf
+/.githooks/* text eol=lf

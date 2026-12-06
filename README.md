@@ -31,6 +31,7 @@ Quality gates are `npm run format:check`, `npm run lint`, `npm run typecheck`, `
 
 ## Core Documents
 
+- [Repository memory and agent handoffs](docs/PROJECT_MEMORY.md)
 - [Supervisor brief](SUPERVISOR_BRIEF.md)
 - [Advisor meeting decision list](ADVISOR_MEETING_AGENDA.md)
 - [Product plan](PRODUCT_PLAN.md)

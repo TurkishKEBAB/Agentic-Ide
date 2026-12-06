@@ -1,0 +1,13 @@
+{
+  "commit": "b4fd395955b53c0bd77151cbe6a580f77bf72037",
+  "hashes": {
+    "src/main/ipc/register-setup-ipc.ts": "4df0df65a95bcb8081f0c22b2c9047bdd15d067a148ee8494e3d25eca30d012d",
+    "src/main/ipc/setup-broker.ts": "ae8327faea4bb640543c382a626eae7305f04414b9b1446bbc140f5d5fc945e6",
+    "src/main/ipc/setup-store.ts": "a47ce668887d7d0aa2cfc0f1467ea180ea677a6b50fcbe57106bf4b2689168c7",
+    "src/shared/ipc-contract.ts": "1d10825a7e9a8db7d10f4ec9f10a433815e61f9b983953d8e09cf6e2d59993f5",
+    "design-v2/src/desktop.ts": "57f5df2cb67830471ab6a89dbfe6eab1930a6c2735c94751d2135605fdb5bd54",
+    "design-v2/src/desktop-views.ts": "709cde46273bcd9a342a8e4b009eb2ed6787dc837e32303552db6e354018e258",
+    "tests/security/setup-broker.test.ts": "d08c693d69fef1bfe753f72522ef2771391669771e98aedc278752ac2e0bcf2f",
+    "tests/e2e/onboarding.e2e.ts": "07c08e34db835a2777af6f0bcc776d692158bec0aab7020aca2b32b0b93d8724"
+  }
+}

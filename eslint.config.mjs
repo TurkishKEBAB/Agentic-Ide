@@ -17,7 +17,7 @@ export default defineConfig(
       'build/**',
       'coverage/**',
       'playwright-report/**',
-      'test-results/**',
+      '**/test-results/**',
       // Frozen evaluation inputs and planning material are not application code.
       'docs/**',
       'diagrams/**',

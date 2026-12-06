@@ -1,0 +1,24 @@
+{
+  "commit": "b4fd395955b53c0bd77151cbe6a580f77bf72037",
+  "hashes": {
+    "src/main/ipc/register-workspace-ipc.ts": "b721153dd5d7eff1db3b9cbc0cebddfc834f39e3645be8f9f7c5433e50163d82",
+    "src/main/ipc/workspace-broker.ts": "af6f22a642c783d68dbbb8382b2e11f782005177b585e7349194cf3c06f4e52c",
+    "src/main/workspace/agent-workspace.ts": "a84fbaeaca67bd8d8498abf567a4e0845268a5acc4734f243c33004a8edbd604",
+    "src/main/workspace/containment.ts": "f9577a6ec43f55af42cb5a9eacbb7b8f72a666fb6309c914a71211b073b3646e",
+    "src/main/workspace/list-workspace.ts": "2a175f0d8dc02426ec34286fed6851a429b260979dad2cae4e974d646561110f",
+    "src/main/workspace/policy-result.ts": "13e72fa36daa965270f2f595924d713dc2a4172640dd04c43f9ad6653b47d709",
+    "src/main/workspace/protected-paths.ts": "a0c78f2a50120f83663dc1f7a3de2c0a4eea8565af1b96e8167e49dd4650ce9c",
+    "src/main/workspace/relative-path.ts": "14ee0fa6678ee8254b09e09d24c5ce434e14a7b8a20345dc5f9b1f483c3a6b46",
+    "src/main/workspace/resolve-path.ts": "a0d11187da52a66d7477e616a1bdda96e081ac482a45e3bd1fb18940dd347ea2",
+    "src/main/workspace/verified-read.ts": "9f02460dde0d6cda4380d2137fd91a0070efa09657363be45af8ca9c7bead62d",
+    "src/main/workspace/verified-save.ts": "48637c21b87acde4925d8a8746ee628aad9f50faa84fd2362b814b8f25cb176f",
+    "src/main/workspace/workspace-root.ts": "db1c57da46cdca025564b6333c7fcb50b68350a595a35bc4dc43e05794ade311",
+    "tests/editor/issue-33/listing.test.ts": "17f5eb8812fe345933a2864f9a6791995837a55d84a9ac2e4870e2ed46480b06",
+    "tests/safety/issue-45/protected-content.test.ts": "8a693a9051a46eb118179aa797b7301b9c0f897ae55e42ad868585e44f8b5415",
+    "tests/safety/issue-49/filesystem.test.ts": "84ed8b8f7e6b30bc0e04e22704794b431f513489ad31ea1ef862d609596ef7fb",
+    "tests/safety/issue-49/lexical.test.ts": "f05f22b048243210b5612858b07364267789b4f28c42f33421c6af7ebb69190c",
+    "tests/safety/issue-49/properties.test.ts": "73d1bb446e5901af25fbd277bda06b98f0dbb29bb464488fb4d2f01958d5595d",
+    "tests/security/ipc-broker.test.ts": "a44f31758c2399b23b067de95bc24a926d7fc0de4ee8594d807347013a2d38a2",
+    "tests/e2e/workspace.e2e.ts": "60b99f479bea93c9af78b3735077c088121e5bde9f1197b71161c33d41d751c7"
+  }
+}
